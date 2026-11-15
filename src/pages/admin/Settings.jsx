@@ -22,6 +22,8 @@ const GROUPS = [
 /** Backup dei dati: download immediato, invio per email e frequenza dell'invio automatico. */
 function BackupSettings({ s, update, onSent }) {
     const [busy, setBusy] = useState("");
+    const freq = s.backup_email_frequency || "weekly";
+    const autoOn = freq !== "off";
 
     const download = async () => {
         setBusy("download");
@@ -62,13 +64,13 @@ function BackupSettings({ s, update, onSent }) {
                 <p className="font-display text-xl text-lake-ink">Backup dei dati</p>
             </div>
             <p className="text-sm text-lake-ink/65 leading-relaxed">
-                Una copia completa di prenotazioni, messaggi, contatti e impostazioni. Arriva in automatico alla tua email
-                (quella delle notifiche), così una copia resta sempre al sicuro anche fuori dal server.
-                Contiene dati personali degli ospiti: conservala con cura.
+                Una copia completa di prenotazioni, messaggi, contatti e impostazioni.
+                {autoOn ? " Arriva in automatico alla tua email (quella delle notifiche), così una copia resta sempre al sicuro anche fuori dal server." : " Puoi scaricarla quando vuoi, oppure attivare l'invio automatico per email."}
+                {" "}Contiene dati personali degli ospiti: conservala con cura.
             </p>
             {s.last_backup_error ? (
                 <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-sm p-3" data-testid="backup-error">
-                    Ultimo invio del backup per email non riuscito: {s.last_backup_error}. Il backup automatico verrà ritentato tra qualche ora; intanto puoi scaricarlo qui sotto.
+                    Ultimo invio del backup per email non riuscito: {s.last_backup_error}.{autoOn ? " Il backup automatico verrà ritentato tra qualche ora; intanto puoi scaricarlo qui sotto." : ""}
                 </p>
             ) : (
                 <p className="text-xs text-lake-ink/60" data-testid="backup-last">
@@ -77,18 +79,29 @@ function BackupSettings({ s, update, onSent }) {
                         : "Nessun backup ancora inviato per email."}
                 </p>
             )}
-            <div className="grid sm:grid-cols-2 gap-4 items-end">
-                <div>
-                    <Label htmlFor="backup-frequency">Backup automatico per email</Label>
-                    <select id="backup-frequency" data-testid="s-backup-frequency" value={s.backup_email_frequency || "weekly"}
-                        onChange={(e) => update({ backup_email_frequency: e.target.value })}
-                        className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
-                        <option value="weekly">Ogni settimana (alle 3 di notte)</option>
-                        <option value="daily">Ogni giorno (alle 3 di notte)</option>
-                        <option value="off">Disattivato</option>
-                    </select>
+            <div className="rounded-sm border border-lake-border p-4 space-y-4 bg-slate-50/60">
+                <div className="flex items-start justify-between gap-4">
+                    <div>
+                        <p className="text-sm font-semibold text-lake-ink">Backup automatico per email</p>
+                        <p className="text-xs text-lake-ink/60">
+                            {autoOn ? "Attivo: riceverai il backup alle 3 di notte." : "Disattivato: nessun backup arriverà per email (puoi sempre scaricarlo qui sotto)."}
+                        </p>
+                    </div>
+                    <Switch checked={autoOn} data-testid="s-backup-auto"
+                        onCheckedChange={(v) => update({ backup_email_frequency: v ? "weekly" : "off" })} />
                 </div>
-                <p className="text-xs text-lake-ink/50 pb-2">Ricorda di premere "Salva impostazioni" dopo averla cambiata.</p>
+                {autoOn && (
+                    <div>
+                        <Label htmlFor="backup-frequency">Ogni quanto</Label>
+                        <select id="backup-frequency" data-testid="s-backup-frequency" value={freq}
+                            onChange={(e) => update({ backup_email_frequency: e.target.value })}
+                            className="mt-1 w-full sm:w-72 h-10 rounded-md border border-input bg-background px-3 text-sm">
+                            <option value="weekly">Ogni settimana</option>
+                            <option value="daily">Ogni giorno</option>
+                        </select>
+                    </div>
+                )}
+                <p className="text-xs text-lake-ink/50">Ricorda di premere "Salva impostazioni" dopo averla cambiata.</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
                 <Button onClick={download} disabled={!!busy} className="bg-lake-blue hover:bg-lake-blue/90" data-testid="backup-download-btn">
