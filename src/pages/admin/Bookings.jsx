@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Link, useSearchParams } from "react-router-dom";
-import { Calendar as CalendarIcon, List, Plus, Pencil, Search, Info, CreditCard, Hash, Users, Phone, Mail, FileText, Archive, Trash2, AlertCircle, Inbox, Check, XCircle, MessageCircle, Clock } from "lucide-react";
+import { Calendar as CalendarIcon, List, Plus, Pencil, Search, Info, CreditCard, Hash, Users, Phone, Mail, FileText, Archive, Trash2, AlertCircle, Inbox, Check, XCircle, MessageCircle, Clock, RotateCcw } from "lucide-react";
 import { api } from "../../lib/api";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/table";
 import { Badge } from "../../components/ui/badge";
@@ -44,6 +44,11 @@ const paymentColors = {
     refunded: "bg-sky-100 text-sky-700",
 };
 
+const PAID = ["deposit_paid", "fully_paid"];
+/** Pagata online con Stripe: si cancella solo con "Cancella e rimborsa". */
+const paidOnline = (b) => PAID.includes(b?.payment_status) && !!b?.payment_intent_id;
+const euro = (v) => `€ ${Number(v || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 // Stati che occupano il calendario (stessa lista del backend)
 const BLOCKING = ["pending", "confirmed", "external", "request", "awaiting_payment"];
 const REQUEST_STATES = ["request", "awaiting_payment"];
@@ -77,6 +82,13 @@ export default function AdminBookings() {
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
     const [bookingToCancel, setBookingToCancel] = useState(null);
     const [cancelling, setCancelling] = useState(false);
+
+    // Cancellazione con rimborso Stripe
+    const [refundBooking, setRefundBooking] = useState(null);
+    const [refundInfo, setRefundInfo] = useState(null);
+    const [refundAmount, setRefundAmount] = useState("");
+    const [refundReason, setRefundReason] = useState("");
+    const [refunding, setRefunding] = useState(false);
 
     // Richieste di prenotazione
     const [tab, setTab] = useState(null);
@@ -183,8 +195,47 @@ export default function AdminBookings() {
     };
 
     const askCancel = (b) => {
+        if (paidOnline(b)) return askRefund(b);   // pagata online: mai cancellare senza decidere il rimborso
         setBookingToCancel(b);
         setCancelDialogOpen(true);
+    };
+
+    const askRefund = async (b) => {
+        setDetailOpen(false);
+        setRefundInfo(null);
+        setRefundReason("");
+        setRefundBooking(b);
+        try {
+            const { data } = await api.get(`/admin/bookings/${encodeURIComponent(b.id)}/refund-preview`);
+            setRefundInfo(data);
+            setRefundAmount(String(data.suggested));
+        } catch {
+            toast.error("Impossibile leggere i dati del pagamento");
+            setRefundBooking(null);
+        }
+    };
+
+    const refundValue = Number(String(refundAmount).replace(",", "."));
+    const refundValid = refundInfo && refundAmount !== "" && Number.isFinite(refundValue) && refundValue >= 0 && refundValue <= refundInfo.paid;
+
+    const confirmRefund = async () => {
+        if (!refundBooking || !refundValid) return;
+        setRefunding(true);
+        try {
+            const { data } = await api.post(`/admin/bookings/${encodeURIComponent(refundBooking.id)}/cancel-refund`, {
+                amount: Math.round(refundValue * 100) / 100,
+                reason: refundReason.trim() || null,
+            });
+            toast.success(data.refund_amount > 0
+                ? `Prenotazione cancellata e ${euro(data.refund_amount)} rimborsati.${data.email_sent ? " L'ospite ha ricevuto un'email." : ""}`
+                : `Prenotazione cancellata senza rimborso.${data.email_sent ? " L'ospite ha ricevuto un'email." : ""}`);
+            setRefundBooking(null);
+            load();
+        } catch (e) {
+            toast.error(e?.response?.data?.detail || "Rimborso non riuscito");
+        } finally {
+            setRefunding(false);
+        }
     };
 
     const confirmCancel = async () => {
@@ -200,8 +251,8 @@ export default function AdminBookings() {
             setCancelDialogOpen(false);
             setBookingToCancel(null);
             load();
-        } catch {
-            toast.error("Errore durante la cancellazione");
+        } catch (e) {
+            toast.error(e?.response?.data?.detail || "Errore durante la cancellazione");
         } finally {
             setCancelling(false);
         }
@@ -605,8 +656,13 @@ export default function AdminBookings() {
                         </DialogDescription>
                     </DialogHeader>
                     <div className="py-2 space-y-3 text-sm text-lake-ink/80">
-                        <p>La prenotazione verrà <strong>archiviata</strong> e all'ospite verrà inviata un'email di cancellazione con indicazione che il rimborso arriverà entro <strong>5 giorni lavorativi</strong>.</p>
-                        <p className="text-xs text-lake-ink/50">Il rimborso effettivo su Stripe deve essere eseguito manualmente dal pannello Stripe.</p>
+                        <p>La prenotazione verrà <strong>archiviata</strong> e le date torneranno libere.</p>
+                        <p>Se era confermata, l'ospite riceve un'email di cancellazione (senza riferimenti a rimborsi).</p>
+                        {PAID.includes(bookingToCancel?.payment_status) && (
+                            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-sm p-2">
+                                Risulta pagata fuori dal sito (es. contanti o bonifico): un eventuale rimborso va fatto a parte.
+                            </p>
+                        )}
                     </div>
                     <DialogFooter className="gap-2 sm:gap-0">
                         <Button variant="outline" onClick={() => setCancelDialogOpen(false)} disabled={cancelling}>
@@ -614,6 +670,69 @@ export default function AdminBookings() {
                         </Button>
                         <Button onClick={confirmCancel} disabled={cancelling} className="bg-rose-500 hover:bg-rose-600 text-white">
                             {cancelling ? "Cancellazione..." : "Sì, cancella e notifica"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={!!refundBooking} onOpenChange={(o) => { if (!o && !refunding) setRefundBooking(null); }}>
+                <DialogContent className="sm:max-w-[460px] border-t-4 border-t-rose-400" data-testid="refund-dialog">
+                    <DialogHeader>
+                        <DialogTitle className="text-xl font-display text-lake-ink flex items-center gap-2">
+                            <RotateCcw className="w-5 h-5 text-rose-500" /> Cancella e rimborsa
+                        </DialogTitle>
+                        <DialogDescription className="pt-2 space-y-1">
+                            {refundBooking && (
+                                <>
+                                    <span className="block font-semibold text-lake-ink">{refundBooking.guest_name}</span>
+                                    <span className="block text-sm">{fmtItDate(refundBooking.check_in)} → {fmtItDate(refundBooking.check_out)}</span>
+                                </>
+                            )}
+                        </DialogDescription>
+                    </DialogHeader>
+                    {!refundInfo ? (
+                        <p className="py-4 text-sm text-lake-ink/60">Caricamento dati del pagamento…</p>
+                    ) : (
+                        <div className="py-2 space-y-4 text-sm text-lake-ink/80">
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="bg-slate-50 border border-slate-100 rounded-sm p-3">
+                                    <span className="block text-[10px] uppercase font-bold text-slate-400">Pagato dall'ospite</span>
+                                    <span className="block text-lg font-bold text-lake-ink">{euro(refundInfo.paid)}</span>
+                                </div>
+                                <div className="bg-slate-50 border border-slate-100 rounded-sm p-3">
+                                    <span className="block text-[10px] uppercase font-bold text-slate-400">Previsto dalle condizioni</span>
+                                    <span className="block text-lg font-bold text-lake-ink">{euro(refundInfo.suggested)}</span>
+                                </div>
+                            </div>
+                            <p className="text-xs text-lake-ink/60">{refundInfo.reason}</p>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="refund-amount">Importo da rimborsare (€)</Label>
+                                <Input id="refund-amount" data-testid="refund-amount" type="number" inputMode="decimal" min={0} max={refundInfo.paid} step="0.01"
+                                    value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} />
+                                {!refundValid && refundAmount !== "" && (
+                                    <p className="text-xs text-rose-600">Inserisci un importo tra 0 e {euro(refundInfo.paid)}.</p>
+                                )}
+                                <p className="text-xs text-lake-ink/50">Puoi cambiarlo (per esempio per un gesto di cortesia). Con 0 la prenotazione viene cancellata senza rimborso.</p>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="refund-reason">Nota interna (facoltativa)</Label>
+                                <Input id="refund-reason" maxLength={500} value={refundReason} onChange={(e) => setRefundReason(e.target.value)} placeholder="Es. maltempo, richiesta dell'ospite…" />
+                            </div>
+                            {refundValue > 0 && !refundInfo.online && (
+                                <p className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-sm p-2">
+                                    Questo pagamento non è passato da Stripe: il rimborso online non è possibile. Rimborsa a parte e usa 0 qui.
+                                </p>
+                            )}
+                            <p className="text-xs text-lake-ink/60">
+                                {refundValue > 0 ? "Il rimborso parte subito con Stripe e non si può annullare. " : ""}
+                                {refundInfo.email ? "L'ospite riceverà un'email con l'importo rimborsato." : "Nessuna email: l'ospite non ha un indirizzo email."}
+                            </p>
+                        </div>
+                    )}
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        <Button variant="outline" onClick={() => setRefundBooking(null)} disabled={refunding}>Annulla</Button>
+                        <Button onClick={confirmRefund} disabled={refunding || !refundValid || (refundValue > 0 && !refundInfo?.online)} className="bg-rose-500 hover:bg-rose-600 text-white" data-testid="refund-confirm">
+                            {refunding ? "Attendere…" : refundValue > 0 ? `Cancella e rimborsa ${euro(refundValue)}` : "Cancella senza rimborso"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -656,6 +775,22 @@ export default function AdminBookings() {
                                     <p className="text-[11px] text-slate-500 font-semibold">{paymentLabels[selectedBooking.payment_status] || selectedBooking.payment_status}</p>
                                 </div>
                             </div>
+                            {selectedBooking.paid_while_closed && !selectedBooking.refund_at && (
+                                <div className="bg-rose-50 p-3 rounded-sm border border-rose-200 flex gap-2" data-testid="paid-while-closed">
+                                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                                    <div className="text-sm text-rose-900 leading-relaxed">
+                                        L'ospite ha pagato quando la prenotazione era già chiusa, quindi non è stata riattivata.
+                                        Contattalo e, se le date non sono più disponibili, usa <strong>Cancella e rimborsa</strong>.
+                                    </div>
+                                </div>
+                            )}
+                            {selectedBooking.refund_at && (
+                                <div className="bg-sky-50 p-3 rounded-sm border border-sky-100 text-sm text-sky-900">
+                                    {selectedBooking.refund_amount > 0
+                                        ? <>Rimborsati <strong>{euro(selectedBooking.refund_amount)}</strong> il {fmtItDateTime(selectedBooking.refund_at)}.</>
+                                        : <>Cancellata senza rimborso il {fmtItDateTime(selectedBooking.refund_at)}.</>}
+                                </div>
+                            )}
                             {selectedBooking.notes && (
                                 <div className="bg-amber-50 p-3 rounded-sm border border-amber-100 flex gap-2 italic">
                                     <FileText className="w-4 h-4 text-amber-600 shrink-0" />
@@ -685,6 +820,11 @@ export default function AdminBookings() {
                         )}
                         {selectedBooking?.status === "awaiting_payment" && (
                             <Button variant="outline" onClick={() => { setDetailOpen(false); requestActions.askReject(selectedBooking); }} className="text-rose-600 border-rose-200"><XCircle className="w-4 h-4 mr-1.5" /> Annulla richiesta</Button>
+                        )}
+                        {PAID.includes(selectedBooking?.payment_status) && !selectedBooking?.refund_at && (
+                            <Button variant="outline" onClick={() => askRefund(selectedBooking)} className="text-rose-600 border-rose-200" data-testid="detail-refund">
+                                <RotateCcw className="w-4 h-4 mr-1.5" /> Cancella e rimborsa
+                            </Button>
                         )}
                         {selectedBooking?.guest_phone && (
                             <Button variant="outline" onClick={() => { setDetailOpen(false); requestActions.openWhatsapp(selectedBooking); }} className="text-green-700 border-green-200">

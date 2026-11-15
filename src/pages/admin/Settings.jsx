@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
 import { Label } from "../../components/ui/label";
-import { Trash2, Plus, Webhook, Sparkles } from "lucide-react";
+import { Trash2, Plus, Webhook, Sparkles, DatabaseBackup } from "lucide-react";
 import { Switch } from "../../components/ui/switch";
 import { fmtItDateTime } from "../../lib/date";
 import { api } from "../../lib/api";
@@ -18,6 +18,89 @@ const GROUPS = [
     { k: "C", t: "Messaggi", d: "Nuovi messaggi dal modulo contatti del sito." },
     { k: "D", t: "Promemoria", d: "Arrivo il giorno prima alle 18:00, partenza il giorno stesso alle 8:00." },
 ];
+
+/** Backup dei dati: download immediato, invio per email e frequenza dell'invio automatico. */
+function BackupSettings({ s, update, onSent }) {
+    const [busy, setBusy] = useState("");
+
+    const download = async () => {
+        setBusy("download");
+        try {
+            const r = await api.get("/admin/backup", { responseType: "blob" });
+            const url = URL.createObjectURL(r.data);
+            const a = document.createElement("a");
+            const d = new Date();
+            const pad = (n) => String(n).padStart(2, "0");
+            a.href = url;
+            a.download = `light-blue-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json.gz`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+            toast.success("Backup scaricato");
+        } catch {
+            toast.error("Backup non riuscito");
+        } finally { setBusy(""); }
+    };
+
+    const sendNow = async () => {
+        setBusy("email");
+        try {
+            const r = await api.post("/admin/backup/email");
+            if (r.data.ok) toast.success("Backup inviato alla tua email");
+            else toast.error(r.data.error || "Invio non riuscito");
+            onSent();
+        } catch (e) {
+            toast.error(e?.response?.data?.detail || "Invio non riuscito");
+        } finally { setBusy(""); }
+    };
+
+    return (
+        <div id="backup" className="scroll-mt-20 bg-white border border-lake-border rounded-sm p-5 sm:p-8 space-y-5" data-testid="s-backup">
+            <div className="flex items-center gap-2">
+                <DatabaseBackup className="w-5 h-5 text-lake-blue" strokeWidth={1.5} />
+                <p className="font-display text-xl text-lake-ink">Backup dei dati</p>
+            </div>
+            <p className="text-sm text-lake-ink/65 leading-relaxed">
+                Una copia completa di prenotazioni, messaggi, contatti e impostazioni. Arriva in automatico alla tua email
+                (quella delle notifiche), così una copia resta sempre al sicuro anche fuori dal server.
+                Contiene dati personali degli ospiti: conservala con cura.
+            </p>
+            {s.last_backup_error ? (
+                <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-sm p-3" data-testid="backup-error">
+                    Ultimo invio del backup per email non riuscito: {s.last_backup_error}. Il backup automatico verrà ritentato tra qualche ora; intanto puoi scaricarlo qui sotto.
+                </p>
+            ) : (
+                <p className="text-xs text-lake-ink/60" data-testid="backup-last">
+                    {s.last_backup_email_at
+                        ? `Ultimo backup inviato per email: ${fmtItDateTime(s.last_backup_email_at)}${s.last_backup_size ? ` (${Math.max(1, Math.round(s.last_backup_size / 1024))} KB)` : ""}.`
+                        : "Nessun backup ancora inviato per email."}
+                </p>
+            )}
+            <div className="grid sm:grid-cols-2 gap-4 items-end">
+                <div>
+                    <Label htmlFor="backup-frequency">Backup automatico per email</Label>
+                    <select id="backup-frequency" data-testid="s-backup-frequency" value={s.backup_email_frequency || "weekly"}
+                        onChange={(e) => update({ backup_email_frequency: e.target.value })}
+                        className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
+                        <option value="weekly">Ogni settimana (alle 3 di notte)</option>
+                        <option value="daily">Ogni giorno (alle 3 di notte)</option>
+                        <option value="off">Disattivato</option>
+                    </select>
+                </div>
+                <p className="text-xs text-lake-ink/50 pb-2">Ricorda di premere "Salva impostazioni" dopo averla cambiata.</p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2">
+                <Button onClick={download} disabled={!!busy} className="bg-lake-blue hover:bg-lake-blue/90" data-testid="backup-download-btn">
+                    {busy === "download" ? "Preparazione…" : "Scarica backup adesso"}
+                </Button>
+                <Button variant="outline" onClick={sendNow} disabled={!!busy} data-testid="backup-email-btn">
+                    {busy === "email" ? "Invio…" : "Invia backup per email adesso"}
+                </Button>
+            </div>
+        </div>
+    );
+}
 
 /** Notifiche sul telefono: attivazione per dispositivo e preferenze (salvate con "Salva impostazioni"). */
 function NotificationSettings({ s, update }) {
@@ -420,6 +503,10 @@ export default function AdminSettings() {
                 <div><Label>Titolo banner</Label><Input data-testid="s-lm-title" value={s.last_minute_title || ""} onChange={(e) => update({ last_minute_title: e.target.value })} /></div>
                 <div><Label>Sottotitolo</Label><Input data-testid="s-lm-subtitle" value={s.last_minute_subtitle || ""} onChange={(e) => update({ last_minute_subtitle: e.target.value })} /></div>
             </div>
+
+            <BackupSettings s={s} update={update} onSent={() => api.get("/admin/settings").then((r) => setS((cur) => ({
+                ...cur, last_backup_email_at: r.data.last_backup_email_at, last_backup_error: r.data.last_backup_error, last_backup_size: r.data.last_backup_size,
+            })))} />
 
             <div className="bg-white border border-lake-border rounded-sm p-5 sm:p-8 space-y-3" data-testid="settings-stripe-webhook">
                 <div className="flex items-center gap-2">
