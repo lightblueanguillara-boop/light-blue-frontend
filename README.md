@@ -57,3 +57,19 @@ Prima di aggiungere script o servizi di terze parti, aggiornare Informativa priv
 Le prenotazioni pagate online si cancellano solo con **Cancella e rimborsa** (scheda della prenotazione): mostra quanto
 ha pagato l'ospite e il rimborso previsto dalle condizioni, il rimborso parte con Stripe e l'ospite riceve un'email con
 l'importo esatto. "Elimina" resta per le prenotazioni non pagate o pagate fuori dal sito.
+
+## Email e WhatsApp
+
+Logica completa in `docs/GUIDA_EMAIL_WHATSAPP.md` del backend; testi di partenza in `docs/TESTI_MESSAGGI.md`.
+
+- **Messaggi automatici** (menu): testi di ogni messaggio su email e WhatsApp, modificabili, con anteprima,
+  «Invia una prova a me» e «Testo originale»; orari degli invii automatici; firma, indirizzo per le risposte,
+  apertura di WhatsApp; **Registro email** con tutte le email (anche quelle non partite, con il motivo).
+- **WhatsApp** (menu, con il numero dei messaggi da inviare): coda dei messaggi già scritti. «Apri WhatsApp»
+  apre l'app con il testo pronto, si invia dal proprio numero e poi si tocca «Segna inviato» (annullabile).
+  «Invia in sequenza» passa da un messaggio al successivo. Dopo «Accetta», una prenotazione manuale o una
+  cancellazione, il pannello porta da solo alla coda con il messaggio evidenziato.
+- **Impostazioni → Informazioni per gli ospiti**: orari, come arrivare, come entrare, parcheggio, Wi-Fi,
+  check-out, saldo, link per le recensioni. I campi vuoti non compaiono nei messaggi.
+- **Link corti** `/l/<codice>`: la pagina `src/pages/ShortLink.jsx` porta alla destinazione (pagamento, mappa…).
+- Nella scheda di una prenotazione: stato di ogni email (inviata, consegnata, tornata indietro…) e «Rimanda».

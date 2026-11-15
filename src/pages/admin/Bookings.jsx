@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Calendar as CalendarIcon, List, Plus, Pencil, Search, Info, CreditCard, Hash, Users, Phone, Mail, FileText, Archive, Trash2, AlertCircle, Inbox, Check, XCircle, MessageCircle, Clock, RotateCcw } from "lucide-react";
 import { api } from "../../lib/api";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/table";
@@ -13,6 +13,7 @@ import { Button } from "../../components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
 import { fmtItDate, fmtItDateTime } from "../../lib/date";
 import { useRequestActions } from "../../components/admin/RequestActions";
+import BookingEmails from "../../components/admin/BookingEmails";
 
 const statusColors = {
     pending: "bg-amber-100 text-amber-700",
@@ -99,6 +100,14 @@ export default function AdminBookings() {
 
     const load = () => api.get("/admin/bookings").then((r) => setItems(r.data)).catch(() => toast.error("Errore caricamento dati"));
     const requestActions = useRequestActions(load);
+    const navigate = useNavigate();
+    /** Se l'azione ha preparato un WhatsApp, si va subito alla coda con quel messaggio evidenziato. */
+    const goToWhatsapp = (id) => {
+        if (!id) return;
+        window.dispatchEvent(new Event("wa-count-changed"));
+        toast.info("C'è un messaggio WhatsApp pronto da inviare.");
+        navigate(`/admin/whatsapp?highlight=${id}`);
+    };
     const [params, setParams] = useSearchParams();
 
     // Arrivo dal Calendario: ?new=1&ci=...&co=...  (nuova prenotazione)  oppure  ?open=<id>  (scheda)
@@ -231,6 +240,7 @@ export default function AdminBookings() {
                 : `Prenotazione cancellata senza rimborso.${data.email_sent ? " L'ospite ha ricevuto un'email." : ""}`);
             setRefundBooking(null);
             load();
+            goToWhatsapp(data.whatsapp_id);
         } catch (e) {
             toast.error(e?.response?.data?.detail || "Rimborso non riuscito");
         } finally {
@@ -246,11 +256,12 @@ export default function AdminBookings() {
             if (res.data?.email_sent) {
                 toast.success("Prenotazione archiviata. Email di cancellazione inviata all'ospite.");
             } else {
-                toast.success("Prenotazione archiviata. Nessuna email inviata (ospite senza indirizzo email).");
+                toast.success("Prenotazione archiviata. Nessuna email inviata all'ospite.");
             }
             setCancelDialogOpen(false);
             setBookingToCancel(null);
             load();
+            goToWhatsapp(res.data?.whatsapp_id);
         } catch (e) {
             toast.error(e?.response?.data?.detail || "Errore durante la cancellazione");
         } finally {
@@ -262,6 +273,7 @@ export default function AdminBookings() {
         e.preventDefault();
         setProcessing(true);
         setErrorMessage("");
+        let created = null;
         try {
             const priceAsNumber = parseFloat(manualForm.total_price) || 0;
             const payload = { 
@@ -275,7 +287,7 @@ export default function AdminBookings() {
                 await api.patch(`/admin/bookings/${manualForm.id}`, payload);
                 toast.success("Modificata con successo");
             } else {
-                await api.post("/admin/bookings/manual", {
+                created = await api.post("/admin/bookings/manual", {
                     ...payload,
                     id: `man-${Date.now()}`,
                     status: "confirmed",
@@ -283,11 +295,12 @@ export default function AdminBookings() {
                     source: "manual",
                     created_at: new Date().toISOString()
                 });
-                toast.success("Registrata con successo");
+                toast.success(created.data.email_sent ? "Registrata: email di conferma inviata all'ospite" : "Registrata con successo");
             }
             setManualOpen(false);
             setManualForm({ guest_name: "", guest_email: "", guest_phone: "", check_in: "", check_out: "", total_price: "", adults: 2, children: 0, notes: "Prenotazione manuale", is_refundable: "true" });
             load();
+            goToWhatsapp(created?.data?.whatsapp_id);
         } catch (err) { 
             const msg = err?.response?.data?.detail || "Errore nel salvataggio";
             setErrorMessage(msg);
@@ -791,6 +804,7 @@ export default function AdminBookings() {
                                         : <>Cancellata senza rimborso il {fmtItDateTime(selectedBooking.refund_at)}.</>}
                                 </div>
                             )}
+                            <BookingEmails key={selectedBooking.id} bookingId={selectedBooking.id} />
                             {selectedBooking.notes && (
                                 <div className="bg-amber-50 p-3 rounded-sm border border-amber-100 flex gap-2 italic">
                                     <FileText className="w-4 h-4 text-amber-600 shrink-0" />

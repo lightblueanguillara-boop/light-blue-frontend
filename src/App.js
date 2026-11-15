@@ -11,6 +11,7 @@ import Privacy from "./pages/legal/Privacy";
 import Cookie from "./pages/legal/Cookie";
 import Conditions from "./pages/legal/Conditions";
 import Unsubscribe from "./pages/Unsubscribe";
+import ShortLink from "./pages/ShortLink";
 
 import AdminLogin from "./pages/admin/Login";
 import AdminLayout from "./pages/admin/Layout";
@@ -22,6 +23,8 @@ import AdminCRM from "./pages/admin/CRM";
 import AdminMarketing from "./pages/admin/Marketing";
 import AdminSettings from "./pages/admin/Settings";
 import AdminGallery from "./pages/admin/Gallery";
+import AdminWhatsApp from "./pages/admin/WhatsApp";
+import AdminMessages from "./pages/admin/Messages";
 
 function RequireAuth({ children }) {
     const token = localStorage.getItem("lv_admin_token");
@@ -44,6 +47,7 @@ function App() {
                     <Route path="/cookie" element={<Cookie />} />
                     <Route path="/condizioni" element={<Conditions />} />
                     <Route path="/disiscrizione" element={<Unsubscribe />} />
+                    <Route path="/l/:code" element={<ShortLink />} />
 
                     <Route path="/admin/login" element={<AdminLogin />} />
                     <Route
@@ -58,6 +62,8 @@ function App() {
                         <Route path="calendar" element={<AdminCalendar />} />
                         <Route path="bookings" element={<AdminBookings />} />
                         <Route path="inbox" element={<AdminInbox />} />
+                        <Route path="whatsapp" element={<AdminWhatsApp />} />
+                        <Route path="messages" element={<AdminMessages />} />
                         <Route path="crm" element={<AdminCRM />} />
                         <Route path="marketing" element={<AdminMarketing />} />
                         <Route path="gallery" element={<AdminGallery />} />

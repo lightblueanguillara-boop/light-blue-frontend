@@ -14,6 +14,8 @@ import {
     Image,
     Menu,
     X,
+    MessageCircle,
+    MessagesSquare,
 } from "lucide-react";
 
 const items = [
@@ -21,6 +23,8 @@ const items = [
     { to: "/admin/calendar", label: "Calendario", icon: CalendarRange, testid: "nav-calendar" },
     { to: "/admin/bookings", label: "Prenotazioni", icon: CalendarDays, testid: "nav-bookings" },
     { to: "/admin/inbox", label: "Inbox", icon: Inbox, testid: "nav-inbox" },
+    { to: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, testid: "nav-whatsapp", badge: "whatsapp" },
+    { to: "/admin/messages", label: "Messaggi automatici", icon: MessagesSquare, testid: "nav-messages" },
     { to: "/admin/crm", label: "CRM", icon: Users, testid: "nav-crm" },
     { to: "/admin/marketing", label: "Marketing", icon: Mail, testid: "nav-marketing" },
     { to: "/admin/gallery", label: "Media & Galleria", icon: Image, testid: "nav-gallery" },
@@ -33,6 +37,16 @@ export default function AdminLayout() {
     const email = localStorage.getItem("lv_admin_email");
     const [menuOpen, setMenuOpen] = useState(false);
     const [logoVersion, setLogoVersion] = useState(null);
+    const [waPending, setWaPending] = useState(0);
+
+    // contatore dei WhatsApp da inviare: al cambio pagina, quando la coda cambia e ogni minuto
+    useEffect(() => {
+        const refresh = () => api.get("/admin/whatsapp/count").then((r) => setWaPending(r.data.pending)).catch(() => {});
+        refresh();
+        const timer = setInterval(refresh, 60000);
+        window.addEventListener("wa-count-changed", refresh);
+        return () => { clearInterval(timer); window.removeEventListener("wa-count-changed", refresh); };
+    }, [location.pathname]);
     useEffect(() => { api.get("/villa/info").then((r) => setLogoVersion(r.data.logo_version || "default")).catch(() => setLogoVersion("default")); }, []);
     const Logo = ({ size }) => (logoVersion ? <img src={logoUrl(logoVersion, 192)} alt="" width={size} height={size} className="rounded-full shrink-0" style={{ width: size, height: size }} /> : <span style={{ width: size, height: size }} className="shrink-0" />);
 
@@ -62,7 +76,8 @@ export default function AdminLayout() {
             {/* barra superiore solo su schermi piccoli */}
             <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-lake-cream border-b border-lake-border">
                 <Link to="/admin" className="flex items-center gap-2 font-display text-lg text-lake-ink"><Logo size={28} />Light Blue <span className="overline ml-1">Admin</span></Link>
-                <button onClick={() => setMenuOpen(true)} aria-label="Apri menu" data-testid="admin-menu-btn" className="p-2 -mr-2 text-lake-ink">
+                <button onClick={() => setMenuOpen(true)} aria-label={waPending ? `Apri menu (${waPending} WhatsApp da inviare)` : "Apri menu"} data-testid="admin-menu-btn" className="relative p-2 -mr-2 text-lake-ink">
+                    {waPending > 0 && <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-green-600" />}
                     <Menu size={22} />
                 </button>
             </header>
@@ -103,6 +118,9 @@ export default function AdminLayout() {
                         >
                             <it.icon size={16} strokeWidth={1.5} />
                             {it.label}
+                            {it.badge === "whatsapp" && waPending > 0 && (
+                                <span className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-green-600 text-white text-[11px] font-bold flex items-center justify-center" data-testid="nav-whatsapp-count">{waPending}</span>
+                            )}
                         </NavLink>
                     ))}
                 </nav>

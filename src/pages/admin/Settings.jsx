@@ -427,6 +427,23 @@ export default function AdminSettings() {
                 <div className="md:col-span-2"><Label>Imposta di soggiorno (testo mostrato agli ospiti, vuoto se non prevista)</Label><Textarea rows={2} data-testid="s-legal-tourist-tax" placeholder="Es.: Imposta di soggiorno di € X a persona per notte, da pagare in loco. Esenti i minori di 10 anni." value={s.tourist_tax_note || ""} onChange={(e) => update({ tourist_tax_note: e.target.value })} /></div>
             </div>
 
+            <div id="ospiti" className="scroll-mt-20 bg-white border border-lake-border rounded-sm p-5 sm:p-8 grid md:grid-cols-2 gap-5" data-testid="s-guest-info">
+                <div className="md:col-span-2">
+                    <p className="font-display text-xl text-lake-ink">Informazioni per gli ospiti</p>
+                    <p className="text-sm text-lake-ink/60 mt-1">Compaiono nei messaggi (conferma, istruzioni per l'arrivo, check-out, recensione). Se lasci un campo vuoto, la sua riga non compare.</p>
+                </div>
+                <div><Label>Check-in dalle</Label><Input type="time" data-testid="s-checkin" value={s.checkin_time || ""} onChange={(e) => update({ checkin_time: e.target.value })} /></div>
+                <div><Label>Check-out entro le</Label><Input type="time" data-testid="s-checkout" value={s.checkout_time || ""} onChange={(e) => update({ checkout_time: e.target.value })} /></div>
+                <div className="md:col-span-2"><Label>Come arrivare</Label><Textarea rows={2} data-testid="s-directions" placeholder="Es.: dalla stazione di Anguillara sono 10 minuti a piedi…" value={s.arrival_directions || ""} onChange={(e) => update({ arrival_directions: e.target.value })} /></div>
+                <div className="md:col-span-2"><Label>Come entrare in casa</Label><Textarea rows={2} data-testid="s-entry" placeholder="Es.: le chiavi sono nella cassetta accanto al portone, codice…" value={s.entry_instructions || ""} onChange={(e) => update({ entry_instructions: e.target.value })} /></div>
+                <div><Label>Parcheggio</Label><Input data-testid="s-parking" value={s.parking_info || ""} onChange={(e) => update({ parking_info: e.target.value })} /></div>
+                <div><Label>Wi-Fi (rete e password)</Label><Input data-testid="s-wifi" value={s.wifi_info || ""} onChange={(e) => update({ wifi_info: e.target.value })} /></div>
+                <div className="md:col-span-2"><Label>Istruzioni per il check-out</Label><Textarea rows={2} data-testid="s-checkout-instructions" placeholder="Es.: lascia le chiavi sul tavolo e chiudi la porta…" value={s.checkout_instructions || ""} onChange={(e) => update({ checkout_instructions: e.target.value })} /></div>
+                <div><Label>Modalità del saldo (se c'è un acconto)</Label><Input data-testid="s-balance" placeholder="Es.: in contanti all'arrivo" value={s.balance_payment_method || ""} onChange={(e) => update({ balance_payment_method: e.target.value })} /></div>
+                <div><Label>Link per le recensioni</Label><Input type="url" data-testid="s-review" placeholder="https://…" value={s.review_url || ""} onChange={(e) => update({ review_url: e.target.value })} /></div>
+                <p className="md:col-span-2 text-xs text-lake-ink/55">Testi dei messaggi, orari degli invii automatici e firma si regolano in <a href="/admin/messages" className="underline">Messaggi automatici</a>.</p>
+            </div>
+
             <div className="bg-white border border-lake-border rounded-sm p-5 sm:p-8 grid md:grid-cols-3 gap-5">
                 <div className="md:col-span-3"><p className="font-display text-xl text-lake-ink">Tariffe e politiche</p></div>
                 <div><Label>Prezzo notte base (€)</Label><Input data-testid="s-price" type="number" value={s.default_price_per_night} onChange={(e) => update({ default_price_per_night: parseFloat(e.target.value || 0) })} /></div>
