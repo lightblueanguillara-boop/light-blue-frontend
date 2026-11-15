@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
 import { Label } from "../../components/ui/label";
-import { Trash2, Plus, Webhook, Sparkles, DatabaseBackup } from "lucide-react";
+import { Trash2, Plus, Webhook, Sparkles, DatabaseBackup, KeyRound } from "lucide-react";
 import { Switch } from "../../components/ui/switch";
 import { fmtItDateTime } from "../../lib/date";
 import { api } from "../../lib/api";
@@ -550,15 +550,23 @@ export default function AdminSettings() {
 
             <div className="scroll-mt-20 bg-white border border-lake-border rounded-sm p-5 sm:p-8 grid md:grid-cols-3 gap-5" id="password" data-testid="settings-password">
                 <div className="md:col-span-3">
-                    <p className="font-display text-xl text-lake-ink">Cambia password</p>
-                    <p className="text-sm text-lake-ink/60 mt-1">Minimo 10 caratteri. Dopo il cambio, le sessioni aperte su altri dispositivi vengono chiuse.</p>
+                    <div className="flex items-center gap-2">
+                        <KeyRound className="w-5 h-5 text-lake-blue" strokeWidth={1.5} />
+                        <p className="font-display text-xl text-lake-ink">Password di accesso del proprietario</p>
+                    </div>
+                    <p className="text-sm text-lake-ink/70 mt-2 leading-relaxed">
+                        È la password con cui entri in questo pannello di gestione
+                        {localStorage.getItem("lv_admin_email") ? <> (email di accesso: <strong>{localStorage.getItem("lv_admin_email")}</strong>)</> : null}.
+                        Non è la password della tua casella email. Al primo accesso cambiala con una che conosci solo tu.
+                    </p>
+                    <p className="text-xs text-lake-ink/55 mt-1">Minimo 10 caratteri. Dopo il cambio, gli accessi aperti su altri dispositivi vengono chiusi.</p>
                 </div>
                 <div><Label>Password attuale</Label><Input type="password" autoComplete="current-password" value={pwd.current} onChange={(e) => setPwd({ ...pwd, current: e.target.value })} /></div>
                 <div><Label>Nuova password</Label><Input type="password" autoComplete="new-password" value={pwd.next} onChange={(e) => setPwd({ ...pwd, next: e.target.value })} /></div>
                 <div><Label>Ripeti nuova password</Label><Input type="password" autoComplete="new-password" value={pwd.confirm} onChange={(e) => setPwd({ ...pwd, confirm: e.target.value })} /></div>
                 <div className="md:col-span-3">
                     <button onClick={changePassword} disabled={pwdSaving || !pwd.current || !pwd.next} data-testid="change-password-btn" className="px-6 py-3 rounded-sm border border-lake-blue text-lake-blue text-sm disabled:opacity-50">
-                        {pwdSaving ? "Aggiornamento..." : "Aggiorna password"}
+                        {pwdSaving ? "Aggiornamento..." : "Cambia password di accesso"}
                     </button>
                 </div>
             </div>
