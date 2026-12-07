@@ -297,7 +297,7 @@ function AutoTab() {
         setSaving(true);
         try {
             await api.put("/admin/settings", {
-                reminders: rem, message_signature: s.message_signature, email_reply_to: s.email_reply_to || "",
+                reminders: rem, message_signature: s.message_signature,
                 whatsapp_open_with: s.whatsapp_open_with, owner_whatsapp: s.owner_whatsapp || "",
             });
             toast.success("Impostazioni dei messaggi salvate");
@@ -334,8 +334,8 @@ function AutoTab() {
             <section className="bg-white border border-lake-border rounded-sm p-5 sm:p-6 grid md:grid-cols-2 gap-4" data-testid="auto-settings">
                 <p className="font-display text-xl text-lake-ink md:col-span-2">Mittente e WhatsApp</p>
                 <div><Label htmlFor="sig">Firma dei messaggi</Label><Input id="sig" value={s.message_signature || ""} onChange={(e) => setS({ ...s, message_signature: e.target.value })} /></div>
-                <div><Label htmlFor="rt">Le risposte degli ospiti arrivano a</Label><Input id="rt" type="email" placeholder={s.villa_email || "tua email"} value={s.email_reply_to || ""} onChange={(e) => setS({ ...s, email_reply_to: e.target.value })} />
-                    <p className="text-xs text-lake-ink/55 mt-1">Vuoto = l'email di contatto della casa.</p></div>
+                <div><p className="text-sm font-medium text-lake-ink">Le risposte degli ospiti</p>
+                    <p className="text-xs text-lake-ink/60 mt-1">Arrivano all'email generale della casa, oppure all'indirizzo «Rispondi a». Si impostano in <a href="/admin/settings" className="underline">Impostazioni → Dati appartamento</a>.</p></div>
                 <div><Label htmlFor="ow" className="inline-flex items-center">Apri WhatsApp con<InfoTip label="Quale scegliere">«Automatico» va bene quasi sempre: sul telefono apre l'app WhatsApp, sul computer prova l'app e se non c'è apre WhatsApp Web. «App WhatsApp sul computer» se l'hai installata sul computer. «WhatsApp Web» se dal computer usi WhatsApp nel browser.</InfoTip></Label>
                     <select id="ow" value={s.whatsapp_open_with || "auto"} onChange={(e) => setS({ ...s, whatsapp_open_with: e.target.value })} className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
                         <option value="auto">Automatico (consigliato: app su telefono)</option>

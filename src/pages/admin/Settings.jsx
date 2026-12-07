@@ -353,10 +353,13 @@ export default function AdminSettings() {
             </div>
 
             <div className="bg-white border border-lake-border rounded-sm p-5 sm:p-8 grid md:grid-cols-2 gap-5">
-                <div className="md:col-span-2"><p className="font-display text-xl text-lake-ink">Dati villa</p></div>
+                <div className="md:col-span-2"><p className="font-display text-xl text-lake-ink">Dati appartamento</p></div>
                 <div><Label>Nome</Label><Input data-testid="s-villa-name" value={s.villa_name || ""} onChange={(e) => update({ villa_name: e.target.value })} /></div>
-                <div><Label>Email contatto</Label><Input data-testid="s-villa-email" value={s.villa_email || ""} onChange={(e) => update({ villa_email: e.target.value })} /></div>
                 <div><Label>Telefono</Label><Input data-testid="s-villa-phone" value={s.villa_phone || ""} onChange={(e) => update({ villa_phone: e.target.value })} /></div>
+                <div><Label className="inline-flex items-center">Email generale<InfoTip label="A cosa serve l'email generale">È l'indirizzo della casa: compare sul sito (contatti e fondo pagina) e in fondo a tutte le email. Quando un ospite risponde a un'email del sito, la risposta arriva qui, salvo che tu compili «Rispondi a» qui accanto.</InfoTip></Label><Input data-testid="s-villa-email" type="email" value={s.villa_email || ""} onChange={(e) => update({ villa_email: e.target.value })} /></div>
+                <div><Label className="inline-flex items-center">Rispondi a (facoltativo)<InfoTip label="Cos'è «Rispondi a»">Le email del sito partono da un indirizzo di solo invio. Quando l'ospite preme «Rispondi», la sua risposta va all'indirizzo scritto qui. Se lo lasci vuoto, le risposte arrivano all'email generale. Compilalo solo se vuoi ricevere le risposte degli ospiti in una casella diversa (per esempio la tua email personale).</InfoTip></Label>
+                    <Input data-testid="s-reply-to" type="email" placeholder="Vuoto = email generale" value={s.email_reply_to || ""} onChange={(e) => update({ email_reply_to: e.target.value })} />
+                    <p className="text-xs text-lake-ink/55 mt-1">Vuoto = le risposte arrivano all'email generale.</p></div>
                 <div><Label>Indirizzo</Label><Input data-testid="s-villa-address" value={s.villa_address || ""} onChange={(e) => update({ villa_address: e.target.value })} /></div>
                 <div><Label>Lago / Località</Label><Input data-testid="s-villa-lake" value={s.villa_lake || ""} onChange={(e) => update({ villa_lake: e.target.value })} /></div>
                 <div><Label>Codice CIN (Codice Identificativo Nazionale)</Label><Input data-testid="s-villa-cir" value={s.villa_cir || ""} onChange={(e) => update({ villa_cir: e.target.value })} /></div>
