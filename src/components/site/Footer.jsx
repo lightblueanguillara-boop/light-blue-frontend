@@ -8,11 +8,12 @@ export default function Footer() {
         api.get("/villa/info").then((r) => setInfo(r.data)).catch(() => {});
     }, []);
     return (
-        <footer className="bg-lake-ink text-lake-cream mt-32">
-            <div className="mx-auto max-w-7xl px-6 sm:px-10 py-20">
+        <footer className="bg-lake-ink text-lake-cream mt-20 sm:mt-28 rounded-t-[2rem] sm:rounded-t-[2.5rem] relative overflow-hidden">
+            <span aria-hidden="true" className="absolute -top-32 -right-24 w-80 h-80 rounded-full bg-lake-blue/20 blur-3xl" />
+            <div className="relative mx-auto max-w-7xl px-6 sm:px-10 py-16 sm:py-20">
                 <div className="grid md:grid-cols-3 gap-12 mb-16">
                     <div>
-                        <p className="overline text-lake-sand">Contatti</p>
+                        <p className="text-[11px] uppercase tracking-[0.2em] font-semibold text-lake-blue">Contatti</p>
                         <div className="mt-4 space-y-1 text-sm text-white/80">
                             <p data-testid="footer-address">{info?.address}</p>
                             <p data-testid="footer-phone">{info?.phone}</p>
@@ -20,17 +21,18 @@ export default function Footer() {
                         </div>
                     </div>
                     <div>
-                        <p className="overline text-lake-sand">Naviga</p>
+                        <p className="text-[11px] uppercase tracking-[0.2em] font-semibold text-lake-blue">Naviga</p>
                         <ul className="mt-4 space-y-2 text-sm text-white/80">
-                            <li><a href="/#about">La Casa</a></li>
-                            <li><a href="/#gallery">Galleria</a></li>
-                            <li><a href="/#services">Servizi</a></li>
-                            <li><a href="/book">Prenota</a></li>
+                            <li><a href="/#about" className="hover:text-white transition-colors">La Casa</a></li>
+                            <li><a href="/#gallery" className="hover:text-white transition-colors">Galleria</a></li>
+                            <li><a href="/#services" className="hover:text-white transition-colors">Servizi</a></li>
+                            <li><a href="/#contact" className="hover:text-white transition-colors">Contatti</a></li>
+                            <li><a href="/book" className="hover:text-white transition-colors">Prenota</a></li>
                         </ul>
                     </div>
                     <div>
-                        <p className="overline text-lake-sand">Area riservata</p>
-                        <a href="/admin/login" className="mt-4 inline-block text-sm text-white/80 underline underline-offset-4" data-testid="footer-admin-link">
+                        <p className="text-[11px] uppercase tracking-[0.2em] font-semibold text-lake-blue">Area riservata</p>
+                        <a href="/admin/login" className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm text-white/85 hover:bg-white/10 transition-colors" data-testid="footer-admin-link">
                             Accesso proprietario
                         </a>
                     </div>

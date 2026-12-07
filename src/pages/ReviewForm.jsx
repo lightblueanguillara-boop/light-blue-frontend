@@ -52,10 +52,10 @@ export default function ReviewForm() {
 
     const shown = hover || rating;
     return (
-        <div className="bg-lake-cream min-h-screen flex flex-col">
+        <div className="site-page bg-lake-cream min-h-screen flex flex-col">
             <Header />
             <section className="flex-1 px-4 sm:px-6 py-16 sm:py-24">
-                <div className="max-w-xl mx-auto bg-white border border-lake-border p-6 sm:p-10 rounded-sm">
+                <div className="max-w-xl mx-auto site-card bg-white border border-lake-border p-6 sm:p-10 ">
                     {state === "loading" && <p className="text-lake-ink/70 text-center">Attendere...</p>}
 
                     {state === "invalid" && (
@@ -80,7 +80,7 @@ export default function ReviewForm() {
                                 <div className="border-t border-lake-border pt-5 space-y-3">
                                     <p className="text-lake-ink/70 text-sm">Ti va di lasciarla anche su Google? Ci aiuta a farci trovare.</p>
                                     <a href={google} target="_blank" rel="noopener noreferrer" data-testid="review-google"
-                                       className="inline-block px-6 py-3 rounded-sm border border-lake-ink text-lake-ink text-sm">
+                                       className="inline-block px-6 py-3 rounded-full border border-lake-ink text-lake-ink text-sm font-semibold">
                                         Lasciala anche su Google
                                     </a>
                                 </div>
@@ -137,7 +137,7 @@ export default function ReviewForm() {
                             {error && <p className="text-sm text-red-700" role="alert" data-testid="review-error">{error}</p>}
 
                             <button type="submit" disabled={sending} data-testid="review-submit"
-                                    className="w-full px-6 py-3 rounded-sm bg-lake-blue text-white text-sm disabled:opacity-60">
+                                    className="w-full px-6 py-3 rounded-full bg-lake-blue text-white text-sm font-semibold disabled:opacity-60">
                                 {sending ? "Invio..." : "Invia la recensione"}
                             </button>
                             <p className="text-xs text-lake-ink/55 leading-relaxed">

@@ -86,3 +86,14 @@ Logica completa in `docs/GUIDA_EMAIL_WHATSAPP.md` del backend; testi di partenza
   check-out, saldo, link per le recensioni. I campi vuoti non compaiono nei messaggi.
 - **Link corti** `/l/<codice>`: la pagina `src/pages/ShortLink.jsx` porta alla destinazione (pagamento, mappa…).
 - Nella scheda di una prenotazione: stato di ogni email (inviata, consegnata, tornata indietro…) e «Rimanda».
+
+## Tornare a una versione precedente
+
+Le versioni importanti hanno un'«ancora» (tag git), per esempio `versione-prima-restyling-sito-2026-12-07`
+(sito prima del restyling del sito pubblico; il backend ha lo stesso tag).
+
+- **Subito, dal pannello di Railway** (servizio `light-blue-frontend` → *Deployments*): sul deploy precedente scegliere
+  *Rollback*. Torna online in un minuto, ma il prossimo caricamento su `main` lo sostituisce.
+- **Definitivo, dal codice**: riportare i file del sito com'erano all'ancora, con un nuovo commit (la storia resta):
+  `git checkout versione-prima-restyling-sito-2026-12-07 -- src public package.json package-lock.json tailwind.config.js`,
+  poi commit e push su `main` (Railway rifà il deploy da solo).

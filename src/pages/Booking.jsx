@@ -128,7 +128,7 @@ export default function Booking() {
     const displayPrice = quote ? (isRefundable ? quote.refundable_total : quote.non_refundable_total) : 0;
 
     return (
-        <div className="bg-lake-cream min-h-screen w-full overflow-x-hidden">
+        <div className="site-page bg-lake-cream min-h-screen w-full overflow-x-hidden">
             <Header />
             
             <section className="mx-auto max-w-7xl px-6 sm:px-10 pt-8 md:pt-12 pb-6 text-center md:text-left">
@@ -145,7 +145,7 @@ export default function Booking() {
 
             {requestSent ? (
             <section className="mx-auto max-w-2xl px-4 sm:px-10 pb-20" data-testid="request-sent">
-                <div className="bg-white border border-lake-border rounded-sm p-8 sm:p-12 text-center space-y-4">
+                <div className="site-card bg-white border border-lake-border  p-8 sm:p-12 text-center space-y-4">
                     <CheckCircle2 className="w-12 h-12 text-lake-blue mx-auto" strokeWidth={1.2} />
                     <h2 className="font-display text-3xl text-lake-ink">Richiesta inviata</h2>
                     <p className="text-lake-ink/75">
@@ -157,13 +157,13 @@ export default function Booking() {
                         Ti risponderemo entro {requestSent.hold_hours} ore all'indirizzo <strong>{form.guest_email}</strong>
                         {form.contact_whatsapp ? " o su WhatsApp" : ""}. Nel frattempo le date restano riservate per te e non ti è stato addebitato nulla.
                     </p>
-                    <Link to="/" className="mt-4 inline-block px-6 py-3 rounded-sm bg-lake-blue text-white text-sm">Torna alla home</Link>
+                    <Link to="/" className="mt-4 inline-block px-6 py-3 rounded-full bg-lake-blue text-white text-sm font-semibold">Torna alla home</Link>
                 </div>
             </section>
             ) : (
             <section className="mx-auto max-w-7xl px-4 sm:px-10 pb-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
                 
-                <div className="lg:col-span-7 bg-white border border-lake-border rounded-sm p-2 sm:p-8 flex justify-center overflow-hidden" data-testid="booking-calendar">
+                <div className="lg:col-span-7 site-card bg-white border border-lake-border  p-2 sm:p-8 flex justify-center overflow-hidden" data-testid="booking-calendar">
                     <DayPicker
                         mode="range"
                         locale={it}
@@ -176,13 +176,13 @@ export default function Booking() {
                         className="mx-auto"
                         styles={{
                             caption: { color: "#2A333C", textTransform: "capitalize" },
-                            day_selected: { background: "#7A93AC", color: "#fff" },
-                            day_range_middle: { background: "#D3C7B640", color: "#2A333C" },
+                            day_selected: { background: "#2FA4C7", color: "#fff", borderRadius: "9999px" },
+                            day_range_middle: { background: "#2FA4C71F", color: "#2A333C", borderRadius: 0 },
                         }}
                     />
                 </div>
 
-                <form onSubmit={submit} className="lg:col-span-5 bg-white border border-lake-border rounded-sm p-6 sm:p-8 space-y-6" data-testid="booking-form">
+                <form onSubmit={submit} className="lg:col-span-5 site-card bg-white border border-lake-border  p-6 sm:p-8 space-y-6" data-testid="booking-form">
                     <div className="space-y-4">
                         <p className="overline text-[10px] md:text-xs">Dati dell'ospite</p>
                         <div className="grid gap-3">
@@ -222,7 +222,7 @@ export default function Booking() {
                                 {/* Opzione Rimborsabile */}
                                 <div 
                                     onClick={() => setIsRefundable(true)}
-                                    className={`p-4 rounded-sm border-2 cursor-pointer transition-all ${
+                                    className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${
                                         isRefundable 
                                             ? 'border-lake-blue bg-lake-blue/5' 
                                             : 'border-lake-border bg-white hover:border-lake-border/70'
@@ -252,7 +252,7 @@ export default function Booking() {
                                 {/* Opzione Non Rimborsabile */}
                                 <div 
                                     onClick={() => setIsRefundable(false)}
-                                    className={`p-4 rounded-sm border-2 cursor-pointer transition-all ${
+                                    className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${
                                         !isRefundable 
                                             ? 'border-lake-blue bg-lake-blue/5' 
                                             : 'border-lake-border bg-white hover:border-lake-border/70'
@@ -288,7 +288,7 @@ export default function Booking() {
                     <div className="border-t border-lake-border pt-6 space-y-4">
                         <p className="overline text-[10px] md:text-xs text-lake-ink/60">Riepilogo Soggiorno</p>
                         {range?.from && range?.to ? (
-                            <div className="bg-lake-cream/30 p-4 rounded-sm border border-lake-border text-sm text-lake-ink" data-testid="booking-summary">
+                            <div className="bg-lake-cream p-4 rounded-2xl border border-lake-border text-sm text-lake-ink" data-testid="booking-summary">
                                 <p className="font-medium text-base mb-2">{fmtItDate(range.from)} — {fmtItDate(range.to)}</p>
                                 {quote ? (
                                     <div className="space-y-1 text-lake-ink/80">
@@ -328,7 +328,7 @@ export default function Booking() {
                             I tuoi dati sono trattati per gestire la prenotazione come descritto nell'<Link to="/privacy" target="_blank" className="underline">Informativa privacy</Link>.
                         </p>
 
-                        <button type="submit" disabled={!canSubmit || submitting} data-testid="book-submit" className="w-full py-4 rounded-sm bg-lake-blue text-white text-sm hover:bg-lake-ink transition-all disabled:opacity-50 font-bold uppercase tracking-widest shadow-sm">
+                        <button type="submit" disabled={!canSubmit || submitting} data-testid="book-submit" className="w-full py-4 rounded-2xl bg-lake-blue text-white text-[15px] font-semibold hover:bg-lake-blue-dark transition-colors disabled:opacity-50 disabled:shadow-none">
                             {isRequest
                                 ? (submitting ? "Invio in corso..." : "Invia richiesta di prenotazione")
                                 : (submitting ? "Reindirizzamento..." : `Conferma e Paga · €${displayPrice || ""}`)}

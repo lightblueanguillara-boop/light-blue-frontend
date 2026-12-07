@@ -29,10 +29,10 @@ export default function PaymentSuccess() {
     }, [sessionId]);
 
     return (
-        <div className="bg-lake-cream min-h-screen flex flex-col">
+        <div className="site-page bg-lake-cream min-h-screen flex flex-col">
             <Header />
             <section className="flex-1 grid place-items-center px-6 py-24" data-testid="payment-success-page">
-                <div className="max-w-lg w-full bg-white border border-lake-border p-12 rounded-sm text-center">
+                <div className="max-w-lg w-full site-card bg-white border border-lake-border p-12  text-center">
                     {status === "checking" && (
                         <><Loader2 className="w-10 h-10 text-lake-blue animate-spin mx-auto" /><p className="mt-4 text-lake-ink/70">Verifica pagamento in corso... (tentativo {attempts + 1})</p></>
                     )}
@@ -41,7 +41,7 @@ export default function PaymentSuccess() {
                             <CheckCircle2 className="w-12 h-12 text-lake-blue mx-auto" strokeWidth={1.2} />
                             <h1 className="font-display text-3xl text-lake-ink mt-6">Prenotazione confermata</h1>
                             <p className="mt-3 text-lake-ink/70">Grazie! Riceverai a breve un'email di conferma con tutti i dettagli.</p>
-                            <Link to="/" className="mt-8 inline-block px-6 py-3 rounded-sm bg-lake-blue text-white text-sm" data-testid="success-home-btn">Torna alla home</Link>
+                            <Link to="/" className="mt-8 inline-block px-6 py-3 rounded-full bg-lake-blue text-white text-sm font-semibold" data-testid="success-home-btn">Torna alla home</Link>
                         </>
                     )}
                     {(status === "expired" || status === "timeout" || status === "error") && (
@@ -49,7 +49,7 @@ export default function PaymentSuccess() {
                             <XCircle className="w-12 h-12 text-red-500 mx-auto" strokeWidth={1.2} />
                             <h1 className="font-display text-3xl text-lake-ink mt-6">Pagamento non verificato</h1>
                             <p className="mt-3 text-lake-ink/70">Ti contatteremo a breve. Se l'addebito è avvenuto riceverai comunque conferma via email.</p>
-                            <Link to="/book" className="mt-8 inline-block px-6 py-3 rounded-sm bg-lake-blue text-white text-sm">Torna alla prenotazione</Link>
+                            <Link to="/book" className="mt-8 inline-block px-6 py-3 rounded-full bg-lake-blue text-white text-sm font-semibold">Torna alla prenotazione</Link>
                         </>
                     )}
                 </div>

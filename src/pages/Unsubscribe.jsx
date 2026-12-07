@@ -21,15 +21,15 @@ export default function Unsubscribe() {
     };
 
     return (
-        <div className="bg-lake-cream min-h-screen flex flex-col">
+        <div className="site-page bg-lake-cream min-h-screen flex flex-col">
             <Header />
             <section className="flex-1 grid place-items-center px-6 py-24">
-                <div className="max-w-lg w-full bg-white border border-lake-border p-12 rounded-sm text-center space-y-5">
+                <div className="max-w-lg w-full site-card bg-white border border-lake-border p-12  text-center space-y-5">
                     <h1 className="font-display text-3xl text-lake-ink">Disiscrizione newsletter</h1>
                     {state === "ask" && (
                         <>
                             <p className="text-lake-ink/70">Confermi di non voler più ricevere offerte e novità via email?</p>
-                            <button onClick={confirm} data-testid="unsubscribe-confirm" className="px-6 py-3 rounded-sm bg-lake-blue text-white text-sm">Conferma disiscrizione</button>
+                            <button onClick={confirm} data-testid="unsubscribe-confirm" className="px-6 py-3 rounded-full bg-lake-blue text-white text-sm font-semibold">Conferma disiscrizione</button>
                         </>
                     )}
                     {state === "loading" && <p className="text-lake-ink/70">Attendere...</p>}

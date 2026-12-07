@@ -27,7 +27,7 @@ export default function ShortLink() {
                     <>
                         <h1 className="font-display text-2xl text-lake-ink">Link non valido o scaduto</h1>
                         <p className="text-sm text-lake-ink/65 mt-2">Il link che hai aperto non funziona più. Se ti serve, scrivici e te ne mandiamo uno nuovo.</p>
-                        <Link to="/" className="inline-block mt-6 px-6 py-3 rounded-sm bg-lake-ink text-white text-sm">Vai al sito</Link>
+                        <Link to="/" className="inline-block mt-6 px-6 py-3 rounded-full bg-lake-ink text-white text-sm font-semibold">Vai al sito</Link>
                     </>
                 ) : (
                     <p className="text-sm text-lake-ink/60">Un attimo…</p>
