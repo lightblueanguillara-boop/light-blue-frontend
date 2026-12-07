@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/ta
 import { fmtItDate, fmtItDateTime } from "../../lib/date";
 import { useRequestActions } from "../../components/admin/RequestActions";
 import BookingEmails from "../../components/admin/BookingEmails";
+import AskReview, { canAskReview } from "../../components/admin/AskReview";
 
 const statusColors = {
     pending: "bg-amber-100 text-amber-700",
@@ -805,6 +806,14 @@ export default function AdminBookings() {
                                 </div>
                             )}
                             <BookingEmails key={selectedBooking.id} bookingId={selectedBooking.id} />
+                            {canAskReview(selectedBooking) && (
+                                <div className="border rounded-sm p-3 space-y-2" data-testid="booking-ask-review">
+                                    <Label className="text-[10px] uppercase text-slate-400 font-bold">Chiedi una recensione</Label>
+                                    <AskReview bookingId={selectedBooking.id} compact
+                                               hasEmail={!!selectedBooking.guest_email && selectedBooking.guest_email !== "manual@booking.com"}
+                                               hasPhone={!!selectedBooking.guest_phone} />
+                                </div>
+                            )}
                             {selectedBooking.notes && (
                                 <div className="bg-amber-50 p-3 rounded-sm border border-amber-100 flex gap-2 italic">
                                     <FileText className="w-4 h-4 text-amber-600 shrink-0" />

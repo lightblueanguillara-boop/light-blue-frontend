@@ -18,7 +18,7 @@ const VAR_LABELS = {
     politica_cancellazione: "regola di cancellazione", tassa_soggiorno: "tassa di soggiorno", indirizzo: "indirizzo",
     link_mappa: "link mappa", telefono: "telefono", ora_checkin: "ora check-in", ora_checkout: "ora check-out",
     come_arrivare: "come arrivare", parcheggio: "parcheggio", istruzioni_ingresso: "come entrare", wifi: "Wi-Fi",
-    istruzioni_checkout: "istruzioni check-out", link_recensione: "link recensione", ore_risposta: "ore per rispondere",
+    istruzioni_checkout: "istruzioni check-out", link_recensione: "link alla pagina recensione del sito", ore_risposta: "ore per rispondere",
     link_sito: "link del sito", link_pannello: "link al pannello", firma: "firma", scadenza_pagamento: "scadenza pagamento",
     link_pagamento: "link di pagamento", motivo: "motivo del rifiuto", nota_rimborso: "frase sul rimborso", messaggio: "messaggio dell'ospite",
 };

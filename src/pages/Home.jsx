@@ -8,6 +8,7 @@ import {
 import Header from "../components/site/Header";
 import Footer from "../components/site/Footer";
 import LastMinuteBanner from "../components/site/LastMinuteBanner";
+import Reviews from "../components/site/Reviews";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { Checkbox } from "../components/ui/checkbox";
@@ -176,6 +177,9 @@ export default function Home() {
                     ))}
                 </div>
             </section>
+
+            {/* RECENSIONI (compare solo se ce n'è almeno una pubblicata) */}
+            <Reviews />
 
             {/* MAP & CONTACTS BLOCK (La sezione con l'indirizzo e i recapiti) */}
             <section id="map" className="mx-auto max-w-7xl px-6 sm:px-10 py-20 grid md:grid-cols-2 gap-12 items-center">

@@ -16,6 +16,7 @@ import {
     X,
     MessageCircle,
     MessagesSquare,
+    Star,
 } from "lucide-react";
 
 const items = [
@@ -25,6 +26,7 @@ const items = [
     { to: "/admin/inbox", label: "Inbox", icon: Inbox, testid: "nav-inbox" },
     { to: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, testid: "nav-whatsapp", badge: "whatsapp" },
     { to: "/admin/messages", label: "Messaggi automatici", icon: MessagesSquare, testid: "nav-messages" },
+    { to: "/admin/reviews", label: "Recensioni", icon: Star, testid: "nav-reviews" },
     { to: "/admin/crm", label: "CRM", icon: Users, testid: "nav-crm" },
     { to: "/admin/marketing", label: "Marketing", icon: Mail, testid: "nav-marketing" },
     { to: "/admin/gallery", label: "Media & Galleria", icon: Image, testid: "nav-gallery" },

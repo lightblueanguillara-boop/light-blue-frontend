@@ -40,6 +40,14 @@ export default function Privacy() {
                     dall'interessato (art. 6.1.b).
                 </li>
                 <li>
+                    <strong>Recensioni</strong>: dopo il soggiorno ti mandiamo per email (e, se lo hai autorizzato, su
+                    WhatsApp) un link personale per lasciare una recensione. Se la lasci, trattiamo voto, testo e il nome
+                    che scegli di mostrare, collegati alla tua prenotazione per verificare che tu abbia soggiornato da noi.
+                    Pubblichiamo sul sito solo voto, testo, nome scelto e mese del soggiorno. Base giuridica: legittimo
+                    interesse a chiedere un parere sul servizio (art. 6.1.f) per la richiesta; consenso (art. 6.1.a) per
+                    la pubblicazione, revocabile chiedendoci di cancellare la recensione.
+                </li>
+                <li>
                     <strong>Newsletter e offerte</strong>: email e nome, solo se hai spuntato la casella facoltativa.
                     Base giuridica: consenso (art. 6.1.a), revocabile in qualsiasi momento con il link di
                     disiscrizione presente in ogni email o scrivendo all'indirizzo sopra indicato.
@@ -89,6 +97,7 @@ export default function Privacy() {
             <ul>
                 <li>Prenotazioni e documenti contabili: 10 anni, come previsto dalla normativa civilistica e fiscale.</li>
                 <li>Richieste dal modulo contatti: fino a 24 mesi dall'ultimo scambio, salvo che diano origine a una prenotazione.</li>
+                <li>Recensioni: finché restano pubblicate o fino alla tua richiesta di cancellazione.</li>
                 <li>Newsletter: fino alla revoca del consenso.</li>
                 <li>Log tecnici del server: per il periodo strettamente necessario alla sicurezza, di norma non oltre 30 giorni.</li>
             </ul>

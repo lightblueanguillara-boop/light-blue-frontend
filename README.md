@@ -31,7 +31,8 @@ Per tornare visibili: togliere la variabile e rifare il deploy.
 
 ## Deploy su Railway
 
-`railway.json` fissa build, comando di avvio e controllo di salute: se la nuova versione non risponde,
+Deploy automatico da `main`. Su Railway (impostazioni del servizio, non file nel repository): build `npm run build`,
+avvio `npx serve -s build`, controllo di salute su `/` (il backend su `/api/health`): se la nuova versione non risponde,
 Railway lascia online quella precedente.
 
 ## Privacy

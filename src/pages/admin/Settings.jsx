@@ -440,7 +440,7 @@ export default function AdminSettings() {
                 <div><Label>Wi-Fi (rete e password)</Label><Input data-testid="s-wifi" value={s.wifi_info || ""} onChange={(e) => update({ wifi_info: e.target.value })} /></div>
                 <div className="md:col-span-2"><Label>Istruzioni per il check-out</Label><Textarea rows={2} data-testid="s-checkout-instructions" placeholder="Es.: lascia le chiavi sul tavolo e chiudi la porta…" value={s.checkout_instructions || ""} onChange={(e) => update({ checkout_instructions: e.target.value })} /></div>
                 <div><Label>Modalità del saldo (se c'è un acconto)</Label><Input data-testid="s-balance" placeholder="Es.: in contanti all'arrivo" value={s.balance_payment_method || ""} onChange={(e) => update({ balance_payment_method: e.target.value })} /></div>
-                <div><Label>Link per le recensioni</Label><Input type="url" data-testid="s-review" placeholder="https://…" value={s.review_url || ""} onChange={(e) => update({ review_url: e.target.value })} /></div>
+                <div><Label>Link della tua scheda Google (facoltativo)</Label><Input type="url" data-testid="s-review" placeholder="https://g.page/r/…/review" value={s.review_url || ""} onChange={(e) => update({ review_url: e.target.value })} /><p className="text-xs text-lake-ink/55 mt-1">Dopo aver lasciato la recensione sul sito, l'ospite vede il pulsante «Lasciala anche su Google».</p></div>
                 <p className="md:col-span-2 text-xs text-lake-ink/55">Testi dei messaggi, orari degli invii automatici e firma si regolano in <a href="/admin/messages" className="underline">Messaggi automatici</a>.</p>
             </div>
 
