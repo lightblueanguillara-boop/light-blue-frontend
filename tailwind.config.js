@@ -54,12 +54,14 @@ module.exports = {
                     4: 'hsl(var(--chart-4))',
                     5: 'hsl(var(--chart-5))',
                 },
+                // colori come variabili CSS: il pannello (classe .admin-theme) li ridefinisce, il sito resta com'è
                 lake: {
-                    blue: '#7A93AC',
-                    sand: '#D3C7B6',
-                    ink: '#2A333C',
-                    cream: '#FAF9F6',
-                    border: '#E5E0D8',
+                    blue: 'rgb(var(--lake-blue) / <alpha-value>)',
+                    'blue-dark': 'rgb(var(--lake-blue-dark) / <alpha-value>)',
+                    sand: 'rgb(var(--lake-sand) / <alpha-value>)',
+                    ink: 'rgb(var(--lake-ink) / <alpha-value>)',
+                    cream: 'rgb(var(--lake-cream) / <alpha-value>)',
+                    border: 'rgb(var(--lake-border) / <alpha-value>)',
                 },
             },
             keyframes: {

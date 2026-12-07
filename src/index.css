@@ -4,6 +4,13 @@
 @tailwind utilities;
 
 :root {
+    /* colori del sito (canali RGB per Tailwind: lake-blue, lake-ink/70, ...) */
+    --lake-blue: 122 147 172;       /* #7A93AC */
+    --lake-blue-dark: 103 128 153;  /* #678099 */
+    --lake-sand: 211 199 182;       /* #D3C7B6 */
+    --lake-ink: 42 51 60;           /* #2A333C */
+    --lake-cream: 250 249 246;      /* #FAF9F6 */
+    --lake-border: 229 224 216;     /* #E5E0D8 */
     --lv-bg: #FAF9F6;
     --lv-surface: #FFFFFF;
     --lv-primary: #7A93AC;
@@ -120,3 +127,46 @@ h1, h2, h3, h4, h5, h6, .font-display {
 .legal-content ul { list-style: disc; padding-left: 1.25rem; }
 .legal-content li { margin-top: .35rem; }
 .legal-content a { text-decoration: underline; }
+
+
+/* ---------------------------------------------------------------------------
+   Pannello di gestione: stile moderno, blu acqua del lago (#2FA4C7).
+   La classe .admin-theme sta su <html> solo mentre si è nel pannello (anche le
+   finestre e gli avvisi, che si aprono fuori dal layout, la ereditano).
+   --------------------------------------------------------------------------- */
+.admin-theme {
+    --lake-blue: 47 164 199;        /* #2FA4C7 */
+    --lake-blue-dark: 36 144 176;   /* #2490B0 */
+    --lake-cream: 244 248 250;      /* #F4F8FA */
+    --lake-border: 226 232 236;     /* #E2E8EC */
+    --primary: 194 62% 48%;
+    --ring: 194 62% 48%;
+    --border: 204 20% 90%;
+    --input: 204 20% 88%;
+    --background: 200 33% 97%;
+    --muted: 200 25% 95%;
+    --accent: 194 60% 94%;
+    --accent-foreground: 194 70% 30%;
+    --radius: 0.9rem;
+    /* altezza della barra in basso del telefono (0 sul computer): ciò che sta «attaccato in basso» sale sopra la barra */
+    --admin-tabbar-h: calc(60px + env(safe-area-inset-bottom, 0px));
+    --admin-shadow: 0 1px 2px rgba(42, 51, 60, .04), 0 12px 32px -20px rgba(42, 51, 60, .28);
+}
+.admin-theme body { background: rgb(var(--lake-cream)); }
+/* riquadri bianchi: angoli arrotondati e ombra morbida */
+.admin-theme main .bg-white.border,
+.admin-theme [role="dialog"].bg-white,
+.admin-theme .admin-card {
+    box-shadow: var(--admin-shadow);
+}
+.admin-theme main .bg-white.border.rounded-sm,
+.admin-theme .admin-card { border-radius: 1rem; }
+.admin-theme .overline { color: rgb(var(--lake-blue)); }
+.admin-theme .overline::before, .admin-theme .overline::after { background: rgb(var(--lake-blue) / .5); }
+/* pulsanti pieni: un po' di profondità */
+.admin-theme main .bg-lake-blue { box-shadow: 0 6px 16px -10px rgb(var(--lake-blue) / .9); }
+/* tabelle: righe più ariose al passaggio del mouse */
+.admin-theme main tbody tr:hover { background: rgb(var(--lake-blue) / .04); }
+.pill { display: inline-flex; align-items: center; white-space: nowrap; border-radius: 9999px; padding: 0.2rem 0.6rem; font-size: 11px; font-weight: 700; }
+@media (min-width: 1024px) { .admin-theme { --admin-tabbar-h: 0px; } }
+.admin-sticky-bottom { bottom: var(--admin-tabbar-h, 0px); }

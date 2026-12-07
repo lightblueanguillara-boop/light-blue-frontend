@@ -559,7 +559,7 @@ export default function AdminSettings() {
                 </p>
             </div>
 
-            <div className="sticky bottom-0 z-20 -mx-4 sm:mx-0 px-4 sm:px-0 py-3 bg-lake-cream/95 backdrop-blur border-t sm:border-0 border-lake-border">
+            <div className="sticky admin-sticky-bottom z-20 -mx-4 sm:mx-0 px-4 sm:px-0 py-3 bg-lake-cream/95 backdrop-blur border-t sm:border-0 border-lake-border">
                 <button onClick={save} disabled={saving} data-testid="save-settings-btn" className="w-full sm:w-auto px-8 py-3.5 rounded-sm bg-lake-blue text-white text-sm shadow-sm disabled:opacity-50">
                     {saving ? "Salvataggio..." : "Salva impostazioni"}
                 </button>

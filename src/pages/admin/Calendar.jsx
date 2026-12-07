@@ -269,7 +269,7 @@ export default function AdminCalendar() {
 
             {/* ---------------- pannello selezione */}
             {sel && (
-                <div className="bg-white border-2 border-lake-blue rounded-sm p-5 space-y-4 sticky bottom-4 shadow-lg" data-testid="selection-panel">
+                <div className="bg-white border-2 border-lake-blue rounded-sm p-5 space-y-4 sticky bottom-[calc(var(--admin-tabbar-h,0px)+1rem)] shadow-lg" data-testid="selection-panel">
                     <div className="flex items-start justify-between gap-4">
                         <div>
                             <p className="font-display text-lg text-lake-ink">
