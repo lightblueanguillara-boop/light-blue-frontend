@@ -22,6 +22,18 @@ npx serve -s build
 
 `REACT_APP_BACKEND_URL` viene inserita nel codice al momento della build: se cambia, serve una nuova build.
 
+## Nascondere il sito ai motori di ricerca
+
+Con la variabile `SITE_NOINDEX=1` (frontend su Railway) ogni pagina risponde con `X-Robots-Tag: noindex, nofollow`:
+il sito resta raggiungibile da chi ha il link, ma Google e gli altri motori non lo mostrano nei risultati.
+Il file è generato da `scripts/gen-serve-config.js` (→ `build/serve.json`, letto da `serve`).
+Per tornare visibili: togliere la variabile e rifare il deploy.
+
+## Deploy su Railway
+
+`railway.json` fissa build, comando di avvio e controllo di salute: se la nuova versione non risponde,
+Railway lascia online quella precedente.
+
 ## Privacy
 
 Il sito non carica risorse da servizi esterni all'avvio: font e immagine di copertina sono ospitati dal sito,

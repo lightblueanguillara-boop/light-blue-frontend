@@ -3,6 +3,8 @@ node_modules/
 build/
 # generato da scripts/gen-manifest.js
 public/manifest.webmanifest
+# generato da scripts/gen-serve-config.js
+public/serve.json
 coverage/
 
 # variabili d'ambiente locali

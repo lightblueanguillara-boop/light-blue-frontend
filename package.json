@@ -23,15 +23,16 @@
     "react-router-dom": "^7.5.1",
     "react-scripts": "5.0.1",
     "recharts": "^3.6.0",
+    "serve": "14.2.8",
     "sonner": "^2.0.3",
     "tailwind-merge": "^3.2.0",
     "tailwindcss-animate": "^1.0.7",
     "yet-another-react-lightbox": "^3.21.7"
   },
   "scripts": {
-    "prestart": "node scripts/gen-manifest.js",
+    "prestart": "node scripts/gen-manifest.js && node scripts/gen-serve-config.js",
     "start": "craco start",
-    "prebuild": "node scripts/gen-manifest.js",
+    "prebuild": "node scripts/gen-manifest.js && node scripts/gen-serve-config.js",
     "build": "craco build",
     "test": "craco test"
   },
