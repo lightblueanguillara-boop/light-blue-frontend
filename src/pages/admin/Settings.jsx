@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
 import { Label } from "../../components/ui/label";
-import { Trash2, Plus, Webhook, Sparkles, DatabaseBackup, KeyRound } from "lucide-react";
+import { Webhook, DatabaseBackup, KeyRound } from "lucide-react";
+import InfoTip from "../../components/admin/InfoTip";
 import { Switch } from "../../components/ui/switch";
 import { fmtItDateTime } from "../../lib/date";
 import { api } from "../../lib/api";
@@ -82,7 +83,7 @@ function BackupSettings({ s, update, onSent }) {
             <div className="rounded-sm border border-lake-border p-4 space-y-4 bg-slate-50/60">
                 <div className="flex items-start justify-between gap-4">
                     <div>
-                        <p className="text-sm font-semibold text-lake-ink">Backup automatico per email</p>
+                        <p className="text-sm font-semibold text-lake-ink inline-flex items-center">Backup automatico per email<InfoTip label="Cos'è il backup">È una copia di sicurezza di tutti i dati del sito: prenotazioni, ospiti, messaggi, impostazioni. Arriva come allegato alla tua email alle 3 di notte. Se un giorno succedesse qualcosa al server, da questo file si recupera tutto. Conservalo con cura: contiene dati personali degli ospiti.</InfoTip></p>
                         <p className="text-xs text-lake-ink/60">
                             {autoOn ? "Attivo: riceverai il backup alle 3 di notte." : "Disattivato: nessun backup arriverà per email (puoi sempre scaricarlo qui sotto)."}
                         </p>
@@ -210,7 +211,7 @@ function NotificationSettings({ s, update }) {
             {/* ---- dettaglio e silenzio */}
             <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                    <p className="text-xs uppercase font-bold tracking-wider text-lake-ink/60">Testo sulla schermata di blocco</p>
+                    <p className="text-xs uppercase font-bold tracking-wider text-lake-ink/60 inline-flex items-center">Testo sulla schermata di blocco<InfoTip label="Dettagliato o discreto">È quello che si legge sul telefono bloccato quando arriva un avviso. «Dettagliato» mostra nome e date, comodo ma visibile a chi è vicino al telefono. «Discreto» dice solo che c'è una novità: i dettagli li vedi aprendo il pannello.</InfoTip></p>
                     {[["detailed", "Dettagliato", "Nome, date e importo (es. Sara Conti, dal 24 al 27 novembre)."], ["discreet", "Discreto", "Solo un avviso generico, i dettagli dopo aver aperto l'app."]].map(([v, t, d]) => (
                         <label key={v} className="flex items-start gap-3 cursor-pointer">
                             <input type="radio" name="notify_detail" className="mt-1 accent-lake-blue" checked={(s.notify_detail || "detailed") === v} onChange={() => update({ notify_detail: v })} />
@@ -220,7 +221,7 @@ function NotificationSettings({ s, update }) {
                 </div>
                 <div className="space-y-2">
                     <label className="flex items-center justify-between gap-4 cursor-pointer">
-                        <span className="text-xs uppercase font-bold tracking-wider text-lake-ink/60">Silenzio notturno</span>
+                        <span className="text-xs uppercase font-bold tracking-wider text-lake-ink/60 inline-flex items-center">Silenzio notturno<InfoTip label="Cos'è il silenzio notturno">In queste ore gli avvisi non suonano: li ricevi tutti insieme alla fine del silenzio. Arrivano subito, anche di notte, solo quelli urgenti: pagamento da verificare e nuovo accesso al pannello da un dispositivo sconosciuto.</InfoTip></span>
                         <Switch checked={s.notify_quiet_enabled !== false} onCheckedChange={(v) => update({ notify_quiet_enabled: v })} />
                     </label>
                     {s.notify_quiet_enabled !== false && (
@@ -324,7 +325,12 @@ export default function AdminSettings() {
 
     const save = async () => {
         setSaving(true);
-        try { await api.put("/admin/settings", s); toast.success("Impostazioni salvate"); }
+        try {
+            const PRICE_FIELDS = ["default_price_per_night", "deposit_percent", "non_refundable_discount_percent", "seasonal_rates",
+                "last_minute_enabled", "last_minute_discount_percent", "last_minute_window_days", "last_minute_end_date", "last_minute_title", "last_minute_subtitle"];
+            const body = Object.fromEntries(Object.entries(s).filter(([k]) => !PRICE_FIELDS.includes(k)));
+            await api.put("/admin/settings", body); toast.success("Impostazioni salvate");
+        }
         catch (e) { const d = e?.response?.data?.detail; toast.error(typeof d === "string" ? `Non salvato: ${d}` : "Errore nel salvataggio"); }
         finally { setSaving(false); }
     };
@@ -334,19 +340,6 @@ export default function AdminSettings() {
         try { const r = await api.post("/admin/ical/sync"); toast.success(`${r.data.imported} eventi importati`); }
         catch (e) { toast.error(e?.response?.data?.detail || "Errore sincronizzazione"); }
         finally { setSyncing(false); }
-    };
-
-    const addRate = () => {
-        const rates = [...(s.seasonal_rates || []), { id: crypto.randomUUID(), name: "Nuovo periodo", start_date: "07-01", end_date: "08-31", price_per_night: 350, priority: 2 }];
-        update({ seasonal_rates: rates });
-    };
-    const updateRate = (i, patch) => {
-        const rates = [...s.seasonal_rates];
-        rates[i] = { ...rates[i], ...patch };
-        update({ seasonal_rates: rates });
-    };
-    const removeRate = (i) => {
-        const rates = [...s.seasonal_rates]; rates.splice(i, 1); update({ seasonal_rates: rates });
     };
 
     const backendUrl = process.env.REACT_APP_BACKEND_URL;
@@ -385,7 +378,7 @@ export default function AdminSettings() {
 
             <div className="bg-white border border-lake-border rounded-sm p-5 sm:p-8 space-y-5" data-testid="s-booking-mode">
                 <div>
-                    <p className="font-display text-xl text-lake-ink">Modalità di prenotazione</p>
+                    <p className="font-display text-xl text-lake-ink inline-flex items-center">Modalità di prenotazione<InfoTip label="Su richiesta o immediata"><strong>Su richiesta:</strong> l'ospite chiede le date, tu decidi se accettare; solo dopo il tuo sì riceve il link per pagare. Utile se vuoi sapere chi arriva. <span className="block mt-2"><strong>Immediata:</strong> l'ospite paga subito con la carta e la prenotazione è confermata senza il tuo intervento. Più veloce, ma non puoi scegliere.</span></InfoTip></p>
                     <p className="text-sm text-lake-ink/60 mt-1">Scegli come gli ospiti prenotano dal sito.</p>
                 </div>
                 <div className="grid md:grid-cols-2 gap-3">
@@ -403,12 +396,12 @@ export default function AdminSettings() {
                 {(s.booking_mode || "request") === "request" && (
                     <div className="grid md:grid-cols-2 gap-5">
                         <div>
-                            <Label>Ore per rispondere a una richiesta (date bloccate)</Label>
+                            <Label className="inline-flex items-center">Ore per rispondere a una richiesta (date bloccate)<InfoTip label="Tempo per rispondere">Mentre aspetti di rispondere, quelle date restano bloccate per l'ospite. Se non rispondi entro questo tempo la richiesta si chiude da sola, l'ospite riceve un'email e le date tornano libere. Ti arriva un avviso sul telefono prima della scadenza.</InfoTip></Label>
                             <Input type="number" min={1} max={168} data-testid="s-hold-hours" value={s.request_hold_hours ?? 24} onChange={(e) => update({ request_hold_hours: parseInt(e.target.value || 0) })} />
                             <p className="text-xs text-lake-ink/50 mt-1">Scaduto il tempo senza risposta, la richiesta si chiude e le date si liberano (1-168 ore).</p>
                         </div>
                         <div>
-                            <Label>Ore per pagare dopo l'accettazione</Label>
+                            <Label className="inline-flex items-center">Ore per pagare dopo l'accettazione<InfoTip label="Tempo per pagare">Dopo che accetti, l'ospite ha questo tempo per pagare con il link ricevuto. Se non paga, la prenotazione si chiude da sola e le date tornano libere. Massimo 24 ore: è un limite di Stripe.</InfoTip></Label>
                             <Input type="number" min={1} max={24} data-testid="s-payment-hours" value={s.payment_link_hours ?? 24} onChange={(e) => update({ payment_link_hours: parseInt(e.target.value || 0) })} />
                             <p className="text-xs text-lake-ink/50 mt-1">Durata del link di pagamento Stripe (massimo 24 ore, limite di Stripe).</p>
                         </div>
@@ -444,44 +437,11 @@ export default function AdminSettings() {
                 <p className="md:col-span-2 text-xs text-lake-ink/55">Testi dei messaggi, orari degli invii automatici e firma si regolano in <a href="/admin/messages" className="underline">Messaggi automatici</a>.</p>
             </div>
 
-            <div className="bg-white border border-lake-border rounded-sm p-5 sm:p-8 grid md:grid-cols-3 gap-5">
-                <div className="md:col-span-3"><p className="font-display text-xl text-lake-ink">Tariffe e politiche</p></div>
-                <div><Label>Prezzo notte base (€)</Label><Input data-testid="s-price" type="number" value={s.default_price_per_night} onChange={(e) => update({ default_price_per_night: parseFloat(e.target.value || 0) })} /></div>
-                <div><Label>% Acconto</Label><Input data-testid="s-deposit" type="number" value={s.deposit_percent} onChange={(e) => update({ deposit_percent: parseFloat(e.target.value || 0) })} /></div>
-                <div>
-                    <Label>% Sconto Tariffa Non Rimborsabile</Label>
-                    <Input 
-                        data-testid="s-non-refundable-discount" 
-                        type="number" 
-                        step="0.1"
-                        value={s.non_refundable_discount_percent ?? 5} 
-                        onChange={(e) => update({ non_refundable_discount_percent: parseFloat(e.target.value || 0) })} 
-                    />
-                    <p className="text-xs text-lake-ink/60 mt-1">
-                        Sconto applicato alla tariffa non rimborsabile. Esempio: con 5% di sconto, una notte a €100 diventa €95.
-                    </p>
-                </div>
-            </div>
-
-            <div className="bg-white border border-lake-border rounded-sm p-8">
-                <div className="flex items-center justify-between">
-                    <div><p className="font-display text-xl text-lake-ink">Tariffe stagionali</p><p className="text-xs text-lake-ink/60 mt-1">Formato date: MM-DD (ricorrente) oppure YYYY-MM-DD (unica). Priorità più alta vince sulle sovrapposizioni.</p></div>
-                    <button onClick={addRate} data-testid="add-rate-btn" className="px-4 py-2 rounded-sm border border-lake-border text-sm flex items-center gap-2"><Plus size={14} /> Aggiungi periodo</button>
-                </div>
-                <div className="mt-6 space-y-3">
-                    {(s.seasonal_rates || []).map((r, i) => (
-                        <div key={r.id || i} className="grid grid-cols-2 md:grid-cols-6 gap-3 items-end p-3 md:p-0 border md:border-0 border-lake-border rounded-sm" data-testid={`rate-row-${i}`}>
-                            <div className="col-span-2 md:col-span-1"><Label>Nome</Label><Input value={r.name} onChange={(e) => updateRate(i, { name: e.target.value })} /></div>
-                            <div><Label>Inizio</Label><Input placeholder="MM-DD" value={r.start_date} onChange={(e) => updateRate(i, { start_date: e.target.value })} /></div>
-                            <div><Label>Fine</Label><Input placeholder="MM-DD" value={r.end_date} onChange={(e) => updateRate(i, { end_date: e.target.value })} /></div>
-                            <div><Label>Prezzo/notte €</Label><Input type="number" value={r.price_per_night} onChange={(e) => updateRate(i, { price_per_night: parseFloat(e.target.value || 0) })} /></div>
-                            <div><Label>Priorità</Label><Input type="number" value={r.priority} onChange={(e) => updateRate(i, { priority: parseInt(e.target.value || 1) })} /></div>
-                            <button onClick={() => removeRate(i)} data-testid={`delete-rate-${i}`} aria-label="Elimina periodo" className="h-10 flex items-center justify-center gap-2 text-sm text-red-500 border md:border-0 border-red-200 hover:bg-red-50 rounded-sm"><Trash2 size={16} /><span className="md:hidden">Elimina</span></button>
-                        </div>
-                    ))}
-                    {(!s.seasonal_rates || s.seasonal_rates.length === 0) && <p className="text-sm text-lake-ink/60">Nessuna tariffa stagionale definita (verrà applicato il prezzo base).</p>}
-                </div>
-            </div>
+            <a href="/admin/prezzi" className="admin-card flex items-center justify-between gap-3 bg-white border border-lake-border p-5 sm:p-6 hover:border-lake-blue transition-colors" data-testid="settings-prices-link">
+                <span><span className="block font-display text-xl text-lake-ink">Prezzi, tariffe stagionali e last minute</span>
+                    <span className="block text-sm text-lake-ink/60 mt-1">Si trovano nella pagina «Prezzi e offerte» del menu.</span></span>
+                <span className="text-sm font-semibold text-lake-blue shrink-0">Apri →</span>
+            </a>
 
             <div id="ical" className="scroll-mt-20 bg-white border border-lake-border rounded-sm p-5 sm:p-8 space-y-5">
                 <p className="font-display text-xl text-lake-ink">Calendari Airbnb e Booking.com (iCal)</p>
@@ -490,7 +450,7 @@ export default function AdminSettings() {
                         Ultima sincronizzazione con problemi: {s.last_ical_sync_errors.join(", ")}. Controlla che i link siano corretti.
                     </p>
                 )}
-                <div><Label>Link iCal di Airbnb</Label><Input data-testid="s-ical-airbnb" placeholder="https://www.airbnb.com/calendar/ical/..." value={s.ical_airbnb_url || ""} onChange={(e) => update({ ical_airbnb_url: e.target.value })} /></div>
+                <div><Label className="inline-flex items-center">Link iCal di Airbnb<InfoTip label="A cosa servono i link iCal">Sono i «calendari condivisi»: il sito legge le date prenotate su Airbnb e Booking e le blocca, così nessuno prenota due volte gli stessi giorni. Il link lo trovi nelle impostazioni del calendario di Airbnb e di Booking, alla voce per sincronizzare o esportare il calendario. Poi copia il «link iCal del sito» (qui sotto) nelle due piattaforme, così anche loro vedono le prenotazioni fatte sul sito.</InfoTip></Label><Input data-testid="s-ical-airbnb" placeholder="https://www.airbnb.com/calendar/ical/..." value={s.ical_airbnb_url || ""} onChange={(e) => update({ ical_airbnb_url: e.target.value })} /></div>
                 <div><Label>Link iCal di Booking.com</Label><Input data-testid="s-ical-booking" placeholder="https://ical.booking.com/v1/export?t=..." value={s.ical_booking_url || ""} onChange={(e) => update({ ical_booking_url: e.target.value })} /></div>
                 <div>
                     <Label>URL iCal del sito (da condividere con Airbnb/Booking)</Label>
@@ -510,29 +470,6 @@ export default function AdminSettings() {
                 <p className="text-xs text-lake-ink/60">Sincronizzazione automatica ogni 6 ore quando almeno un URL è configurato.</p>
             </div>
 
-            <div className="bg-white border border-lake-border rounded-sm p-5 sm:p-8 space-y-5" data-testid="settings-last-minute">
-                <div className="flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-lake-blue" strokeWidth={1.5} />
-                    <p className="font-display text-xl text-lake-ink">Banner Last Minute</p>
-                </div>
-                <p className="text-xs text-lake-ink/60">Mostra in homepage le date libere nei prossimi giorni con uno sconto. Aiuta a riempire la bassa stagione.</p>
-                <div className="flex items-center gap-3">
-                    <Switch
-                        data-testid="s-lm-enabled"
-                        checked={!!s.last_minute_enabled}
-                        onCheckedChange={(v) => update({ last_minute_enabled: v })}
-                    />
-                    <Label className="cursor-pointer" onClick={() => update({ last_minute_enabled: !s.last_minute_enabled })}>
-                        {s.last_minute_enabled ? "Attivo in homepage" : "Disattivato"}
-                    </Label>
-                </div>
-                <div className="grid md:grid-cols-3 gap-5">
-                    <div><Label>Sconto % visualizzato</Label><Input data-testid="s-lm-discount" type="number" value={s.last_minute_discount_percent ?? 15} onChange={(e) => update({ last_minute_discount_percent: parseFloat(e.target.value || 0) })} /></div>
-                    <div><Label>Finestra (giorni)</Label><Input data-testid="s-lm-window" type="number" value={s.last_minute_window_days ?? 14} onChange={(e) => update({ last_minute_window_days: parseInt(e.target.value || 0) })} /></div>
-                </div>
-                <div><Label>Titolo banner</Label><Input data-testid="s-lm-title" value={s.last_minute_title || ""} onChange={(e) => update({ last_minute_title: e.target.value })} /></div>
-                <div><Label>Sottotitolo</Label><Input data-testid="s-lm-subtitle" value={s.last_minute_subtitle || ""} onChange={(e) => update({ last_minute_subtitle: e.target.value })} /></div>
-            </div>
 
             <BackupSettings s={s} update={update} onSent={() => api.get("/admin/settings").then((r) => setS((cur) => ({
                 ...cur, last_backup_email_at: r.data.last_backup_email_at, last_backup_error: r.data.last_backup_error, last_backup_size: r.data.last_backup_size,

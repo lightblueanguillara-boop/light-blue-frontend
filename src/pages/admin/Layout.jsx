@@ -17,6 +17,7 @@ import {
     MessageCircle,
     MessagesSquare,
     Star,
+    Tag,
     MoreHorizontal,
     ChevronRight,
 } from "lucide-react";
@@ -28,6 +29,7 @@ const items = [
     { to: "/admin/inbox", label: "Inbox", icon: Inbox, testid: "nav-inbox", badge: "inbox" },
     { to: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, testid: "nav-whatsapp", badge: "whatsapp", tab: true },
     { to: "/admin/messages", label: "Messaggi automatici", icon: MessagesSquare, testid: "nav-messages" },
+    { to: "/admin/prezzi", label: "Prezzi e offerte", icon: Tag, testid: "nav-prices" },
     { to: "/admin/reviews", label: "Recensioni", icon: Star, testid: "nav-reviews", badge: "reviews" },
     { to: "/admin/crm", label: "CRM", icon: Users, testid: "nav-crm" },
     { to: "/admin/marketing", label: "Marketing", icon: Mail, testid: "nav-marketing" },

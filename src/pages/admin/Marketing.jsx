@@ -1,15 +1,13 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Input } from "../../components/ui/input";
-import { Textarea } from "../../components/ui/textarea";
 import { api } from "../../lib/api";
+import EmailComposer from "../../components/admin/EmailComposer";
 import { fmtItDateTime } from "../../lib/date";
 import { Badge } from "../../components/ui/badge";
 
 export default function AdminMarketing() {
-    const [subject, setSubject] = useState("");
-    const [html, setHtml] = useState("<h1>Ciao!</h1><p>Un saluto da Light Blue Anguillara.</p>");
-    const [sending, setSending] = useState(false);
+    // contenuto ricaricato dallo storico (null = si parte dal testo libero)
+    const [initial, setInitial] = useState(null);
     
     // Gestione Iscritti
     const [subscribers, setSubscribers] = useState([]);
@@ -53,52 +51,6 @@ export default function AdminMarketing() {
         );
     };
 
-    const sendCampaign = async () => {
-        if (!subject || !html) return toast.error("Oggetto e contenuto richiesti");
-        
-        // FIX: snapshot della selezione PRIMA di qualsiasi operazione asincrona
-        // per evitare che lo state venga modificato durante l'invio.
-        const recipientsSnapshot = [...selectedEmails];
-
-        if (recipientsSnapshot.length === 0) return toast.error("Seleziona almeno un destinatario");
-        
-        // Conferma esplicita con lista destinatari visibile
-        const confirmMsg = recipientsSnapshot.length === 1
-            ? `Inviare questa email a:\n\n${recipientsSnapshot[0]}`
-            : `Inviare questa email a ${recipientsSnapshot.length} destinatari?\n\nPrimi destinatari:\n${recipientsSnapshot.slice(0, 5).join('\n')}${recipientsSnapshot.length > 5 ? `\n... e altri ${recipientsSnapshot.length - 5}` : ''}`;
-
-        if (!window.confirm(confirmMsg)) return;
-        
-        setSending(true);
-        try {
-            // FIX: usiamo lo snapshot frozen, non lo state React che potrebbe
-            // essere stato aggiornato da un re-render durante l'await.
-            const payload = {
-                subject,
-                html_content: html,
-                recipients: recipientsSnapshot,  // lista esatta selezionata
-            };
-
-            const r = await api.post("/admin/marketing/send", payload);
-
-            if (r.data.failed > 0) {
-                toast.warning(`Inviato a ${r.data.sent}/${r.data.total} destinatari. ${r.data.failed} falliti.`);
-            } else {
-                toast.success(`Email inviata con successo a ${r.data.sent} destinatar${r.data.sent === 1 ? 'io' : 'i'}!`);
-            }
-            
-            if (r.data.skipped > 0) {
-                toast.info(`${r.data.skipped} indirizzi esclusi perché non iscritti o disiscritti.`);
-            }
-
-            loadData(); // Ricarica lo storico
-        } catch (e) {
-            toast.error(typeof e?.response?.data?.detail === "string" ? e.response.data.detail : "Errore durante l'invio");
-        } finally {
-            setSending(false);
-        }
-    };
-
     const deleteLog = async (id, e) => {
         e.stopPropagation();
         if (!window.confirm("Eliminare definitivamente questo log dallo storico?")) return;
@@ -110,11 +62,11 @@ export default function AdminMarketing() {
     };
 
     const handleRestore = () => {
-        setSubject(previewLog.subject);
-        setHtml(previewLog.html_content);
+        setInitial({ subject: previewLog.subject, body: previewLog.body, button: previewLog.button, key: previewLog.key, at: Date.now() });
         setPreviewLog(null);
-        toast.info("Contenuto ricaricato nell'editor");
+        toast.info("Testo ricaricato nella scheda");
     };
+    const firstSelected = subscribers.find((s) => s.email === selectedEmails[0]);
 
     return (
         <div className="p-4 sm:p-10 grid lg:grid-cols-12 gap-6 sm:gap-8 relative">
@@ -124,6 +76,7 @@ export default function AdminMarketing() {
                 <div>
                     <p className="overline text-lake-blue">Marketing</p>
                     <h1 className="font-display text-3xl sm:text-4xl text-lake-ink mt-2">Comunicazione agli ospiti</h1>
+                    <p className="text-sm text-lake-ink/65 mt-2 max-w-2xl">Le email di marketing vanno solo agli iscritti alla newsletter (lo richiede la legge) e hanno sempre il link per disiscriversi.</p>
                 </div>
 
                 {/* Box Selezione Destinatari */}
@@ -171,40 +124,11 @@ export default function AdminMarketing() {
                     )}
                 </div>
 
-                {/* Box Editor */}
-                <div className="bg-white border border-lake-border rounded-sm p-4 sm:p-8 space-y-4 shadow-sm">
-                    <h3 className="font-bold text-lake-ink">2. Scrivi l'email <span className="font-normal text-xs text-lake-ink/50">(HTML supportato)</span></h3>
-                    <Input 
-                        placeholder="Oggetto della campagna" 
-                        value={subject} 
-                        onChange={(e) => setSubject(e.target.value)} 
-                        className="border-lake-border focus:ring-lake-blue"
-                    />
-                    <Textarea 
-                        rows={15} 
-                        placeholder="Incolla qui il codice HTML o scrivi il testo..." 
-                        value={html} 
-                        onChange={(e) => setHtml(e.target.value)} 
-                        className="font-mono text-sm border-lake-border"
-                    />
-                    <div className="flex sm:justify-end">
-                        <button 
-                            onClick={sendCampaign} 
-                            disabled={sending || selectedEmails.length === 0} 
-                            className={`w-full sm:w-auto px-8 py-3 rounded-sm font-bold uppercase tracking-widest text-xs transition-all ${
-                                sending || selectedEmails.length === 0 
-                                ? "bg-gray-300 cursor-not-allowed" 
-                                : "bg-lake-blue text-white hover:bg-lake-ink"
-                            }`}
-                        >
-                            {sending 
-                                ? "Invio in corso..." 
-                                : selectedEmails.length === 0 
-                                    ? "Seleziona destinatari"
-                                    : `Invia a ${selectedEmails.length} person${selectedEmails.length === 1 ? 'a' : 'e'}`
-                            }
-                        </button>
-                    </div>
+                {/* Box Scrivi email: stessa scheda e stessa carta intestata di tutte le email */}
+                <div className="bg-white border border-lake-border rounded-sm p-4 sm:p-6 space-y-4 shadow-sm">
+                    <h3 className="font-bold text-lake-ink">2. Scrivi l'email</h3>
+                    <EmailComposer inline kind="marketing" recipients={selectedEmails} initial={initial}
+                                   previewName={firstSelected?.name || ""} onSent={loadData} />
                 </div>
             </div>
 
@@ -280,12 +204,16 @@ export default function AdminMarketing() {
                             >
                                 Chiudi
                             </button>
-                            <button 
-                                onClick={handleRestore} 
-                                className="px-6 py-2 text-xs font-bold uppercase bg-lake-blue text-white hover:bg-lake-ink transition-colors"
-                            >
-                                Carica nell'Editor
-                            </button>
+                            {previewLog.body ? (
+                                <button
+                                    onClick={handleRestore}
+                                    className="px-6 py-2 text-xs font-bold uppercase bg-lake-blue text-white hover:bg-lake-ink transition-colors"
+                                >
+                                    Riusa questo testo
+                                </button>
+                            ) : (
+                                <span className="self-center text-xs text-lake-ink/50">Invio fatto con il vecchio editor: si può solo guardare.</span>
+                            )}
                         </div>
                     </div>
                 </div>

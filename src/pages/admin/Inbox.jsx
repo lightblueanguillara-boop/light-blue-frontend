@@ -1,70 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
+import EmailComposer from "../../components/admin/EmailComposer";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../lib/api";
 import { Badge } from "../../components/ui/badge";
 import { fmtItDateTime } from "../../lib/date";
 import { Trash2 } from "lucide-react";
-
-// ─── Reply Modal ──────────────────────────────────────────────────────────────
-function ReplyModal({ msg, onClose, onSent }) {
-    const [subject, setSubject] = useState(`Re: ${msg.subject || "Richiesta info"}`);
-    const [html, setHtml] = useState("");
-    const [sending, setSending] = useState(false);
-
-    const send = async () => {
-        if (!html.trim()) { toast.error("Scrivi un messaggio prima di inviare."); return; }
-        setSending(true);
-        try {
-            const r = await api.post(`/admin/messages/${msg.id}/reply`, { subject, html });
-            onSent(r.data);
-            toast.success("Risposta inviata e salvata in cronologia ✓");
-            onClose();
-        } catch (e) {
-            toast.error(e?.response?.data?.detail || "Invio fallito.");
-        } finally {
-            setSending(false);
-        }
-    };
-
-    return (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm sm:p-4">
-            <div className="bg-white rounded-t-lg sm:rounded-sm border border-lake-border w-full max-w-2xl shadow-xl max-h-[92dvh] overflow-y-auto">
-                <div className="p-4 sm:p-6 border-b border-lake-border flex justify-between items-center">
-                    <h3 className="font-display text-lg text-lake-ink">Rispondi a {msg.name}</h3>
-                    <button onClick={onClose} className="text-lake-ink/40 hover:text-lake-ink">✕</button>
-                </div>
-                <div className="p-4 sm:p-6 space-y-4">
-                    <div className="space-y-1">
-                        <label className="text-[10px] uppercase tracking-widest text-lake-ink/50 font-bold">Oggetto</label>
-                        <input 
-                            type="text" 
-                            className="w-full border border-lake-border rounded-sm px-3 py-2 text-sm text-lake-ink focus:outline-none focus:border-lake-blue"
-                            value={subject} 
-                            onChange={e => setSubject(e.target.value)} 
-                        />
-                    </div>
-                    <div className="space-y-1">
-                        <label className="text-[10px] uppercase tracking-widest text-lake-ink/50 font-bold">Messaggio (HTML supportato)</label>
-                        <textarea 
-                            rows={8}
-                            className="w-full border border-lake-border rounded-sm px-3 py-2 text-sm text-lake-ink focus:outline-none focus:border-lake-blue font-mono"
-                            placeholder="Buongiorno... <br/> Cordiali saluti."
-                            value={html} 
-                            onChange={e => setHtml(e.target.value)} 
-                        />
-                    </div>
-                </div>
-                <div className="p-4 sm:p-6 border-t border-lake-border bg-lake-sand/10 flex justify-end gap-3">
-                    <button onClick={onClose} className="px-4 py-2 border border-lake-border text-xs text-lake-ink rounded-sm hover:bg-lake-sand/20">Annulla</button>
-                    <button onClick={send} disabled={sending} className="px-4 py-2 bg-lake-blue text-white text-xs rounded-sm hover:opacity-90 disabled:opacity-50">
-                        {sending ? "Invio..." : "Invia Risposta"}
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
-}
 
 // ─── Main Inbox Component ──────────────────────────────────────────────────────
 export default function Inbox() {
@@ -240,10 +181,13 @@ export default function Inbox() {
             </div>
 
             {showReply && active && (
-                <ReplyModal 
-                    msg={active} 
-                    onClose={() => setShowReply(false)} 
-                    onSent={(updatedMsg) => {
+                <EmailComposer
+                    kind="message"
+                    id={active.id}
+                    onClose={() => setShowReply(false)}
+                    onSent={(data) => {
+                        const updatedMsg = data.message;
+                        if (!updatedMsg) return;
                         setActive(updatedMsg);
                         setMessages(prev => prev.map(m => m.id === updatedMsg.id ? updatedMsg : m));
                     }}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Mail, MessageCircle, Eye, Send, RotateCcw, Save, Clock } from "lucide-react";
+import { Mail, MessageCircle, Eye, Send, RotateCcw, Save, Clock, Plus, Trash2 } from "lucide-react";
 import { api } from "../../lib/api";
 import { fmtItDateTime } from "../../lib/date";
 import { emailStatus, openMessage, TONE_CLASS } from "../../lib/whatsapp";
@@ -11,6 +11,7 @@ import { Switch } from "../../components/ui/switch";
 import { Textarea } from "../../components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import MessagingBanner from "../../components/admin/MessagingBanner";
+import InfoTip from "../../components/admin/InfoTip";
 
 const VAR_LABELS = {
     nome: "nome", nome_completo: "nome e cognome", data_arrivo: "data di arrivo", data_partenza: "data di partenza",
@@ -21,19 +22,85 @@ const VAR_LABELS = {
     istruzioni_checkout: "istruzioni check-out", link_recensione: "link alla pagina recensione del sito", ore_risposta: "ore per rispondere",
     link_sito: "link del sito", link_pannello: "link al pannello", firma: "firma", scadenza_pagamento: "scadenza pagamento",
     link_pagamento: "link di pagamento", motivo: "motivo del rifiuto", nota_rimborso: "frase sul rimborso", messaggio: "messaggio dell'ospite",
+    link_prenota: "link per prenotare",
 };
+const BUTTON_LINKS = [["", "Nessun pulsante"], ["link_prenota", "Pagina di prenotazione"], ["link_sito", "Home del sito"]];
+
+/** Campi in più dei modelli da usare a mano: nome, gruppo (Offerte = anche nel Marketing) e pulsante. */
+function ManualFields({ form, setForm }) {
+    return (
+        <div className="grid sm:grid-cols-2 gap-3 rounded-2xl border border-lake-border p-3 bg-slate-50/60">
+            <div className="sm:col-span-2"><Label htmlFor="tpl-title">Nome del modello (lo vedi nel menu a tendina)</Label>
+                <Input id="tpl-title" value={form.title} maxLength={80} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} data-testid="editor-title" /></div>
+            <div><Label htmlFor="tpl-group">Gruppo</Label>
+                <select id="tpl-group" value={form.group} onChange={(e) => setForm((f) => ({ ...f, group: e.target.value }))} data-testid="editor-group"
+                        className="mt-1 w-full h-10 rounded-xl border border-input bg-white px-3 text-sm">
+                    <option value="Risposte">Risposte (Inbox e prenotazioni)</option>
+                    <option value="Offerte">Offerte (anche nel Marketing)</option>
+                </select></div>
+            <div><Label htmlFor="tpl-btn-var">Pulsante</Label>
+                <select id="tpl-btn-var" value={form.button_var} onChange={(e) => setForm((f) => ({ ...f, button_var: e.target.value, button_label: e.target.value ? (f.button_label || "Prenota ora") : "" }))}
+                        className="mt-1 w-full h-10 rounded-xl border border-input bg-white px-3 text-sm">
+                    {BUTTON_LINKS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </select></div>
+            {form.button_var && (
+                <div className="sm:col-span-2"><Label htmlFor="tpl-btn-label">Testo del pulsante</Label>
+                    <Input id="tpl-btn-label" value={form.button_label} maxLength={60} onChange={(e) => setForm((f) => ({ ...f, button_label: e.target.value }))} /></div>
+            )}
+        </div>
+    );
+}
+
+// ------------------------------------------------------------------ nuovo modello da usare a mano
+function NewTemplateDialog({ onClose, onCreated }) {
+    const [form, setForm] = useState({ title: "", group: "Offerte", subject: "", body: "Ciao {nome},\n\n\n\n{firma}", button_label: "", button_var: "" });
+    const [busy, setBusy] = useState(false);
+    const create = async () => {
+        setBusy(true);
+        try { const r = await api.post("/admin/messages/templates", form); onCreated(r.data); toast.success("Modello creato"); onClose(); }
+        catch (e) { toast.error(e?.response?.data?.detail || "Modello non creato"); } finally { setBusy(false); }
+    };
+    return (
+        <Dialog open onOpenChange={(o) => !o && onClose()}>
+            <DialogContent className="sm:max-w-[640px] max-h-[92vh] overflow-y-auto" data-testid="new-template">
+                <DialogHeader>
+                    <DialogTitle className="font-display text-2xl text-lake-ink">Nuovo modello</DialogTitle>
+                    <DialogDescription>Lo trovi nel menu a tendina della scheda «Scrivi email». Puoi usare i dati tra graffe, per esempio {"{nome}"}.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-3">
+                    <ManualFields form={form} setForm={setForm} />
+                    <div><Label htmlFor="new-subject">Oggetto</Label><Input id="new-subject" value={form.subject} maxLength={200} onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))} /></div>
+                    <div><Label htmlFor="new-body">Testo</Label><Textarea id="new-body" rows={10} value={form.body} onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))} /></div>
+                    <p className="text-xs text-lake-ink/55">Dati utilizzabili: {"{nome}"}, {"{nome_completo}"}, {"{data_arrivo}"}, {"{data_partenza}"}, {"{notti}"}, {"{telefono}"}, {"{indirizzo}"}, {"{link_sito}"}, {"{link_prenota}"}, {"{firma}"}.</p>
+                    <Button onClick={create} disabled={busy || form.title.trim().length < 2 || !form.subject.trim() || !form.body.trim()} className="bg-lake-blue hover:bg-lake-blue-dark text-white" data-testid="new-template-save">
+                        <Plus className="w-4 h-4 mr-2" />{busy ? "Creazione…" : "Crea modello"}
+                    </Button>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
 
 // ------------------------------------------------------------------ editor di un messaggio
-function TemplateEditor({ group, onClose, onSaved }) {
+function TemplateEditor({ group, onClose, onSaved, onDeleted }) {
     const [channel, setChannel] = useState(group.items[0].channel);
     const tpl = group.items.find((t) => t.channel === channel);
-    const [form, setForm] = useState({ subject: tpl.subject || "", body: tpl.body, active: tpl.active });
+    const manual = tpl.recipient === "manuale";
+    const formOf = (t) => ({ subject: t.subject || "", body: t.body, active: t.active,
+        ...(t.recipient === "manuale" ? { title: t.title, group: t.group || "Offerte", button_label: t.button_label || "", button_var: t.button_var || "" } : {}) });
+    const [form, setForm] = useState(formOf(tpl));
     const [preview, setPreview] = useState(null);
     const [busy, setBusy] = useState("");
     const area = useRef(null);
-    useEffect(() => { const t = group.items.find((x) => x.channel === channel); setForm({ subject: t.subject || "", body: t.body, active: t.active }); setPreview(null); }, [channel, group]);
+    useEffect(() => { const t = group.items.find((x) => x.channel === channel); setForm(formOf(t)); setPreview(null); }, [channel, group]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const dirty = form.body !== tpl.body || (channel === "email" && form.subject !== (tpl.subject || "")) || form.active !== tpl.active;
+    const dirty = form.body !== tpl.body || (channel === "email" && form.subject !== (tpl.subject || "")) || form.active !== tpl.active
+        || (manual && (form.title !== tpl.title || form.group !== (tpl.group || "Offerte") || form.button_label !== (tpl.button_label || "") || form.button_var !== (tpl.button_var || "")));
+    const remove = async () => {
+        if (!window.confirm(`Eliminare il modello «${tpl.title}»? Non comparirà più nel menu a tendina.`)) return;
+        try { await api.delete(`/admin/messages/templates/${tpl.key}/email`); toast.success("Modello eliminato"); onDeleted(tpl.key); onClose(); }
+        catch (e) { err(e, "Eliminazione non riuscita"); }
+    };
     const insert = (v) => {
         const el = area.current;
         const token = `{${v}}`;
@@ -92,10 +159,11 @@ function TemplateEditor({ group, onClose, onSaved }) {
                         <div className="flex items-center justify-between gap-3 rounded-sm border border-lake-border p-3 bg-slate-50/60">
                             <div>
                                 <p className="text-sm font-semibold text-lake-ink">{channel === "email" ? "Email" : "WhatsApp"} {form.active ? "attivo" : "spento"}</p>
-                                <p className="text-xs text-lake-ink/60">{form.active ? (channel === "email" ? "L'email parte da sola." : "Il messaggio va nella coda WhatsApp.") : "Non parte nulla su questo canale."}</p>
+                                <p className="text-xs text-lake-ink/60">{manual ? (form.active ? "Compare nel menu a tendina della scheda «Scrivi email»." : "Nascosto dal menu a tendina.") : form.active ? (channel === "email" ? "L'email parte da sola." : "Il messaggio va nella coda WhatsApp.") : "Non parte nulla su questo canale."}</p>
                             </div>
                             <Switch checked={form.active} onCheckedChange={(v) => setForm((f) => ({ ...f, active: v }))} data-testid="editor-active" />
                         </div>
+                        {manual && <ManualFields form={form} setForm={setForm} />}
                         {channel === "email" && (
                             <div><Label htmlFor="tpl-subject">Oggetto</Label><Input id="tpl-subject" value={form.subject} onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))} data-testid="editor-subject" /></div>
                         )}
@@ -110,7 +178,8 @@ function TemplateEditor({ group, onClose, onSaved }) {
                             <Button onClick={save} disabled={!dirty || !!busy} className="bg-lake-blue hover:bg-lake-blue/90" data-testid="editor-save"><Save className="w-4 h-4 mr-2" />{busy === "save" ? "Salvataggio…" : "Salva"}</Button>
                             <Button variant="outline" onClick={doPreview} disabled={!!busy} data-testid="editor-preview"><Eye className="w-4 h-4 mr-2" />Anteprima</Button>
                             <Button variant="outline" onClick={test} disabled={!!busy} data-testid="editor-test"><Send className="w-4 h-4 mr-2" />Invia una prova a me</Button>
-                            {tpl.modified && <Button variant="ghost" onClick={reset} disabled={!!busy} className="text-lake-ink/70" data-testid="editor-reset"><RotateCcw className="w-4 h-4 mr-2" />Testo originale</Button>}
+                            {tpl.modified && !tpl.custom && <Button variant="ghost" onClick={reset} disabled={!!busy} className="text-lake-ink/70" data-testid="editor-reset"><RotateCcw className="w-4 h-4 mr-2" />Testo originale</Button>}
+                            {manual && <Button variant="ghost" onClick={remove} disabled={!!busy} className="text-rose-600 sm:ml-auto" data-testid="editor-delete"><Trash2 className="w-4 h-4 mr-2" />Elimina modello</Button>}
                         </div>
                     </div>
                     <div>
@@ -148,6 +217,7 @@ function TemplateEditor({ group, onClose, onSaved }) {
 function TemplatesTab() {
     const [items, setItems] = useState(null);
     const [open, setOpen] = useState(null);
+    const [creating, setCreating] = useState(false);
     useEffect(() => { api.get("/admin/messages/templates").then((r) => setItems(r.data)).catch(() => toast.error("Messaggi non caricati")); }, []);
     const groups = useMemo(() => {
         const map = new Map();
@@ -164,9 +234,16 @@ function TemplatesTab() {
     if (!items) return <p className="text-lake-ink/50 italic">Caricamento…</p>;
     return (
         <div className="space-y-8">
-            {[["ospite", "All'ospite"], ["gestore", "A te"]].map(([who, label]) => (
+            {[["ospite", "All'ospite (automatici)"], ["gestore", "A te (automatici)"], ["manuale", "Da usare a mano: Inbox, scheda prenotazione, Marketing"]].map(([who, label]) => (
                 <section key={who} className="space-y-3">
-                    <h2 className="text-xs uppercase tracking-wider font-semibold text-lake-ink/50">{label}</h2>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-xs uppercase tracking-wider font-semibold text-lake-ink/50">{label}</h2>
+                        {who === "manuale" && (
+                            <Button size="sm" onClick={() => setCreating(true)} className="bg-lake-blue hover:bg-lake-blue-dark text-white" data-testid="tpl-new">
+                                <Plus className="w-4 h-4 mr-1.5" /> Nuovo modello
+                            </Button>
+                        )}
+                    </div>
                     <div className="grid md:grid-cols-2 gap-3">
                         {groups.filter((g) => g.recipient === who).map((g) => (
                             <button key={g.key} onClick={() => setOpen(g)} data-testid={`tpl-${g.key}`}
@@ -176,6 +253,11 @@ function TemplatesTab() {
                                     {g.items.some((t) => t.modified) && <span className="text-[10px] uppercase font-bold text-lake-blue">modificato</span>}
                                 </div>
                                 <p className="text-xs text-lake-ink/60 mt-1">{g.when}</p>
+                                {g.recipient === "manuale" && g.items[0].group && (
+                                    <span className={`inline-block mt-2 text-[11px] font-semibold rounded-full px-2 py-0.5 ${g.items[0].group === "Offerte" ? "bg-amber-50 text-amber-700" : "bg-sky-50 text-sky-700"}`}>
+                                        {g.items[0].group === "Offerte" ? "Offerte · anche nel Marketing" : "Risposte"}
+                                    </span>
+                                )}
                                 <div className="flex gap-2 mt-3">
                                     {g.items.map((t) => (
                                         <span key={t.channel} className={`text-[11px] px-2 py-0.5 rounded-sm border flex items-center gap-1 ${t.active ? "border-emerald-200 text-emerald-700 bg-emerald-50" : "border-slate-200 text-slate-500 bg-slate-50 line-through"}`}>
@@ -188,7 +270,9 @@ function TemplatesTab() {
                     </div>
                 </section>
             ))}
-            {open && <TemplateEditor group={open} onClose={() => setOpen(null)} onSaved={saved} />}
+            {open && <TemplateEditor group={open} onClose={() => setOpen(null)} onSaved={saved}
+                                     onDeleted={(key) => setItems((list) => list.filter((x) => x.key !== key))} />}
+            {creating && <NewTemplateDialog onClose={() => setCreating(false)} onCreated={(t) => setItems((list) => [...list, t])} />}
         </div>
     );
 }
@@ -223,7 +307,7 @@ function AutoTab() {
     return (
         <div className="space-y-6">
             <section className="bg-white border border-lake-border rounded-sm p-5 sm:p-6 space-y-4" data-testid="auto-reminders">
-                <p className="font-display text-xl text-lake-ink flex items-center gap-2"><Clock className="w-5 h-5 text-lake-blue" strokeWidth={1.5} /> Invii automatici</p>
+                <p className="font-display text-xl text-lake-ink flex items-center gap-2"><Clock className="w-5 h-5 text-lake-blue" strokeWidth={1.5} /> Invii automatici<InfoTip label="Come funzionano giorni e orari">Esempio: «Istruzioni per l'arrivo, 2 giorni prima dell'arrivo, alle ore 10:00» vuol dire che l'ospite che arriva sabato riceve le istruzioni giovedì alle 10. Ogni messaggio parte una volta sola; se sposti le date ripartono per le date nuove. L'interruttore spegne quel messaggio.</InfoTip></p>
                 <p className="text-sm text-lake-ink/65">Ogni messaggio parte una volta sola. Se sposti una prenotazione, ripartono per le date nuove. I testi si cambiano nella scheda «Testi».</p>
                 {AUTO.map((a) => {
                     const c = rem[a.k] || {};
@@ -252,7 +336,7 @@ function AutoTab() {
                 <div><Label htmlFor="sig">Firma dei messaggi</Label><Input id="sig" value={s.message_signature || ""} onChange={(e) => setS({ ...s, message_signature: e.target.value })} /></div>
                 <div><Label htmlFor="rt">Le risposte degli ospiti arrivano a</Label><Input id="rt" type="email" placeholder={s.villa_email || "tua email"} value={s.email_reply_to || ""} onChange={(e) => setS({ ...s, email_reply_to: e.target.value })} />
                     <p className="text-xs text-lake-ink/55 mt-1">Vuoto = l'email di contatto della casa.</p></div>
-                <div><Label htmlFor="ow">Apri WhatsApp con</Label>
+                <div><Label htmlFor="ow" className="inline-flex items-center">Apri WhatsApp con<InfoTip label="Quale scegliere">«Automatico» va bene quasi sempre: sul telefono apre l'app WhatsApp, sul computer prova l'app e se non c'è apre WhatsApp Web. «App WhatsApp sul computer» se l'hai installata sul computer. «WhatsApp Web» se dal computer usi WhatsApp nel browser.</InfoTip></Label>
                     <select id="ow" value={s.whatsapp_open_with || "auto"} onChange={(e) => setS({ ...s, whatsapp_open_with: e.target.value })} className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
                         <option value="auto">Automatico (consigliato: app su telefono)</option>
                         <option value="app">App WhatsApp sul computer</option>

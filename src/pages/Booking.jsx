@@ -240,7 +240,7 @@ export default function Booking() {
                                         <div className="flex-1">
                                             <div className="flex items-baseline justify-between">
                                                 <p className="font-bold text-lake-ink">Tariffa Rimborsabile</p>
-                                                <p className="text-lg font-display text-lake-blue font-bold">€{quote.refundable_total}</p>
+                                                <p className="text-lg font-display text-lake-blue font-bold">{quote.last_minute_saving > 0 && <span className="text-sm text-lake-ink/40 line-through font-normal mr-1.5">€{quote.full_total}</span>}€{quote.refundable_total}</p>
                                             </div>
                                             <p className="text-sm text-lake-ink/70 mt-1">
                                                 Cancellazione gratuita fino a 10 giorni prima dell'arrivo
@@ -293,6 +293,12 @@ export default function Booking() {
                                 {quote ? (
                                     <div className="space-y-1 text-lake-ink/80">
                                         <div className="flex justify-between"><span>Notti:</span><span className="font-bold">{quote.nights}</span></div>
+                                        {quote.last_minute_saving > 0 && (
+                                            <div className="flex justify-between text-emerald-700" data-testid="last-minute-line">
+                                                <span>Sconto last minute −{quote.last_minute_percent}% ({quote.last_minute_nights === quote.nights ? "tutte le notti" : `${quote.last_minute_nights} ${quote.last_minute_nights === 1 ? "notte" : "notti"}`}):</span>
+                                                <span className="font-bold">−€{quote.last_minute_saving}</span>
+                                            </div>
+                                        )}
                                         <div className="flex justify-between border-t border-lake-border/40 pt-2 mt-2">
                                             <span className="text-lake-ink font-bold">{isRequest ? "Totale soggiorno:" : "Totale da pagare:"}</span>
                                             <span className="text-xl font-display text-lake-blue">€{displayPrice}</span>

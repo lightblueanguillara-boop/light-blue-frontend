@@ -1,0 +1,207 @@
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Plus, Trash2, Sparkles, Euro, CalendarRange, Search } from "lucide-react";
+import { api } from "../../lib/api";
+import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
+import { Switch } from "../../components/ui/switch";
+import LastMinuteBanner from "../../components/site/LastMinuteBanner";
+import InfoTip from "../../components/admin/InfoTip";
+
+// campi di questa pagina: si salvano solo questi (il resto resta in Impostazioni)
+const FIELDS = ["default_price_per_night", "deposit_percent", "non_refundable_discount_percent", "seasonal_rates",
+    "last_minute_enabled", "last_minute_discount_percent", "last_minute_window_days", "last_minute_end_date",
+    "last_minute_title", "last_minute_subtitle"];
+const PRIORITY = [[1, "Normale"], [2, "Alta"], [3, "Massima"]];
+const YEAR = new Date().getFullYear();
+const euro = (v) => `€ ${Number(v || 0).toLocaleString("it-IT", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+
+// una tariffa salva le date «MM-GG» (ogni anno) o «AAAA-MM-GG» (solo un anno): nell'editor sono sempre date complete
+const toInput = (v) => (v && v.length === 5 ? `${YEAR}-${v}` : v || "");
+const fromInput = (v, yearly) => (yearly ? v.slice(5) : v);
+
+function Card({ icon: Icon, title, children, testid }) {
+    return (
+        <section className="admin-card bg-white border border-lake-border p-5 sm:p-7 space-y-5" data-testid={testid}>
+            <div className="flex items-center gap-3">
+                <span className="w-10 h-10 rounded-xl bg-lake-blue/10 text-lake-blue flex items-center justify-center"><Icon size={19} strokeWidth={1.8} /></span>
+                <h2 className="font-display text-xl text-lake-ink font-normal">{title}</h2>
+            </div>
+            {children}
+        </section>
+    );
+}
+
+function RateRow({ r, i, onChange, onRemove }) {
+    const yearly = (r.start_date || "").length !== 10;
+    const setYearly = (y) => onChange(i, {
+        start_date: y ? toInput(r.start_date).slice(5) : toInput(r.start_date),
+        end_date: y ? toInput(r.end_date).slice(5) : toInput(r.end_date),
+    });
+    return (
+        <div className="rounded-2xl border border-lake-border p-4 space-y-3" data-testid={`rate-row-${i}`}>
+            <div className="flex flex-wrap items-end gap-3">
+                <div className="flex-1 min-w-[180px]"><Label>Nome del periodo</Label><Input value={r.name} maxLength={80} onChange={(e) => onChange(i, { name: e.target.value })} placeholder="Es. Alta stagione" /></div>
+                <div className="w-36"><Label>Prezzo a notte</Label><Input type="number" min="1" value={r.price_per_night} onChange={(e) => onChange(i, { price_per_night: parseFloat(e.target.value || 0) })} /></div>
+                <button onClick={() => onRemove(i)} data-testid={`delete-rate-${i}`} aria-label="Elimina periodo"
+                        className="h-10 px-3 inline-flex items-center gap-1.5 text-sm text-rose-600 rounded-xl hover:bg-rose-50"><Trash2 size={16} /> Elimina</button>
+            </div>
+            <div className="grid sm:grid-cols-4 gap-3">
+                <div><Label>Dal</Label><Input type="date" value={toInput(r.start_date)} onChange={(e) => e.target.value && onChange(i, { start_date: fromInput(e.target.value, yearly) })} /></div>
+                <div><Label>Al (compreso)</Label><Input type="date" value={toInput(r.end_date)} onChange={(e) => e.target.value && onChange(i, { end_date: fromInput(e.target.value, yearly) })} /></div>
+                <div><Label className="inline-flex items-center">Si ripete<InfoTip label="Ogni anno o solo quell'anno">«Ogni anno»: il periodo torna da solo ogni anno sulle stesse date, anche a cavallo d'anno (es. dal 20 dicembre al 6 gennaio). «Solo quell'anno»: vale per le date esatte che hai scelto e poi non torna più (es. un ponte particolare).</InfoTip></Label>
+                    <select value={yearly ? "y" : "n"} onChange={(e) => setYearly(e.target.value === "y")} className="mt-1 w-full h-10 rounded-xl border border-input bg-white px-3 text-sm">
+                        <option value="y">Ogni anno</option>
+                        <option value="n">Solo quell'anno</option>
+                    </select></div>
+                <div><Label className="inline-flex items-center">Priorità
+                        <InfoTip label="Cos'è la priorità">
+                            Serve solo quando due periodi si sovrappongono: in quel giorno vale il prezzo del periodo con la priorità più alta.
+                            <span className="block mt-2">Esempio: «Estate» 1 giugno–31 agosto a €150 (Normale) e «Ferragosto» 10–20 agosto a €200 (Alta): il 15 agosto costa €200, il 5 agosto €150.</span>
+                            <span className="block mt-2">Se i periodi non si sovrappongono, lascia «Normale». A parità di priorità vince quello più in alto nella lista.</span>
+                        </InfoTip>
+                    </Label>
+                    <select value={Math.min(3, r.priority || 1)} onChange={(e) => onChange(i, { priority: parseInt(e.target.value, 10) })} className="mt-1 w-full h-10 rounded-xl border border-input bg-white px-3 text-sm">
+                        {PRIORITY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select></div>
+            </div>
+            {yearly && (r.start_date || "") > (r.end_date || "") && (
+                <p className="text-xs text-lake-ink/55">Periodo a cavallo d'anno: vale dal {r.start_date.split("-").reverse().join("/")} al {r.end_date.split("-").reverse().join("/")} dell'anno dopo.</p>
+            )}
+        </div>
+    );
+}
+
+export default function AdminPrices() {
+    const [s, setS] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [dirty, setDirty] = useState(false);
+    const [lm, setLm] = useState(null);
+    const [checkDate, setCheckDate] = useState(new Date().toLocaleDateString("sv-SE"));
+    const [checkPrice, setCheckPrice] = useState(null);
+
+    const loadPreview = () => api.get("/villa/last-minute").then((r) => setLm(r.data)).catch(() => {});
+    useEffect(() => {
+        api.get("/admin/settings").then((r) => setS(r.data)).catch(() => toast.error("Impostazioni non caricate"));
+        loadPreview();
+    }, []);
+    if (!s) return <div className="p-4 sm:p-10 text-lake-ink/50 italic">Caricamento...</div>;
+    const update = (patch) => { setS({ ...s, ...patch }); setDirty(true); };
+    const rates = s.seasonal_rates || [];
+    const setRate = (i, patch) => { const next = [...rates]; next[i] = { ...next[i], ...patch }; update({ seasonal_rates: next }); };
+    const addRate = () => update({ seasonal_rates: [...rates, { id: crypto.randomUUID(), name: "Alta stagione", start_date: "07-01", end_date: "08-31", price_per_night: Math.round((s.default_price_per_night || 120) * 1.3), priority: 2 }] });
+    const removeRate = (i) => update({ seasonal_rates: rates.filter((_, j) => j !== i) });
+
+    const save = async () => {
+        setSaving(true);
+        try {
+            const body = Object.fromEntries(FIELDS.filter((f) => f in s).map((f) => [f, s[f]]));
+            body.last_minute_end_date = s.last_minute_end_date || "";
+            const r = await api.put("/admin/settings", body);
+            setS(r.data && r.data.id ? r.data : s);
+            setDirty(false);
+            toast.success("Prezzi e offerte salvati");
+            loadPreview();
+            setCheckPrice(null);
+        } catch (e) {
+            const d = e?.response?.data?.detail;
+            toast.error(typeof d === "string" ? `Non salvato: ${d}` : "Non salvato: controlla i campi");
+        } finally { setSaving(false); }
+    };
+
+    const check = async () => {
+        try {
+            const next = new Date(`${checkDate}T12:00:00`); next.setDate(next.getDate() + 1);
+            const r = await api.post(`/quote?check_in=${checkDate}&check_out=${next.toLocaleDateString("sv-SE")}`);
+            setCheckPrice(r.data);
+        } catch (e) { toast.error(e?.response?.data?.detail || "Prezzo non calcolato"); }
+    };
+
+    return (
+        <div className="p-4 sm:p-8 lg:p-10 space-y-6 max-w-5xl" data-testid="admin-prices-page">
+            <div>
+                <p className="overline">Prezzi</p>
+                <h1 className="font-display text-3xl sm:text-4xl text-lake-ink mt-1">Prezzi e offerte</h1>
+                <p className="text-sm text-lake-ink/65 mt-2 max-w-2xl">
+                    Come si calcola il prezzo di una notte: se nel <a href="/admin/calendar" className="underline">Calendario</a> hai messo un prezzo personalizzato vale quello,
+                    altrimenti la tariffa stagionale di quel periodo, altrimenti il prezzo base. Poi, se è attiva, si toglie l'offerta last minute.
+                </p>
+            </div>
+
+            <Card icon={Euro} title="Prezzo base e regole" testid="prices-base">
+                <div className="grid sm:grid-cols-3 gap-4">
+                    <div><Label className="inline-flex items-center">Prezzo base a notte (€)<InfoTip label="Cos'è il prezzo base">Vale solo nei giorni che non hanno una tariffa stagionale e a cui non hai dato un prezzo a mano nel Calendario. Se c'è un prezzo nel Calendario vince quello, poi la tariffa stagionale, infine il prezzo base.</InfoTip></Label><Input data-testid="s-price" type="number" min="1" value={s.default_price_per_night} onChange={(e) => update({ default_price_per_night: parseFloat(e.target.value || 0) })} />
+                        <p className="text-xs text-lake-ink/55 mt-1">Vale nei giorni senza tariffa stagionale.</p></div>
+                    <div><Label className="inline-flex items-center">Acconto (%)<InfoTip label="Come funziona l'acconto">Se l'ospite sceglie di pagare un acconto, al momento della prenotazione paga questa percentuale del totale. Esempio: 30% di €300 = €90 subito. Il resto lo salda come scritto in Impostazioni → «Modalità del saldo»; qualche giorno prima dell'arrivo riceve un promemoria.</InfoTip></Label><Input data-testid="s-deposit" type="number" min="0" max="100" value={s.deposit_percent} onChange={(e) => update({ deposit_percent: parseFloat(e.target.value || 0) })} />
+                        <p className="text-xs text-lake-ink/55 mt-1">Quanto paga l'ospite subito, se sceglie l'acconto.</p></div>
+                    <div><Label className="inline-flex items-center">Sconto tariffa non rimborsabile (%)<InfoTip label="Come funziona la tariffa non rimborsabile">Chi sceglie la tariffa non rimborsabile paga meno, ma se cancella non riceve nessun rimborso. Si somma al last minute: prima si toglie lo sconto last minute, poi questo. Esempio: notte €100, last minute 15% → €85, non rimborsabile 5% → €80,75.</InfoTip></Label><Input data-testid="s-non-refundable-discount" type="number" min="0" max="90" step="0.5" value={s.non_refundable_discount_percent ?? 5} onChange={(e) => update({ non_refundable_discount_percent: parseFloat(e.target.value || 0) })} />
+                        <p className="text-xs text-lake-ink/55 mt-1">Es. 5%: una notte a €100 diventa €95 per chi rinuncia al rimborso.</p></div>
+                </div>
+            </Card>
+
+            <Card icon={CalendarRange} title="Tariffe stagionali" testid="prices-seasonal">
+                <p className="text-sm text-lake-ink/65">Periodi con un prezzo diverso dal base, per esempio l'estate o le feste. «Ogni anno» si ripete da solo;
+                    «Solo quell'anno» vale per le date esatte. Se due periodi si sovrappongono vince quello con priorità più alta.</p>
+                <div className="space-y-3">
+                    {rates.map((r, i) => <RateRow key={r.id || i} r={r} i={i} onChange={setRate} onRemove={removeRate} />)}
+                    {!rates.length && <p className="text-sm text-lake-ink/55">Nessuna tariffa stagionale: tutte le notti costano il prezzo base.</p>}
+                </div>
+                <button onClick={addRate} data-testid="add-rate-btn" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-lake-border text-sm font-semibold text-lake-blue hover:bg-lake-blue/5">
+                    <Plus size={15} /> Aggiungi periodo
+                </button>
+                <div className="rounded-2xl bg-lake-cream p-4 flex flex-wrap items-end gap-3">
+                    <div><Label>Controlla il prezzo di una notte</Label><Input type="date" value={checkDate} onChange={(e) => { setCheckDate(e.target.value); setCheckPrice(null); }} /></div>
+                    <button onClick={check} disabled={dirty} className="h-10 px-4 rounded-xl bg-white border border-lake-border text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"><Search size={15} /> Calcola</button>
+                    {dirty && <p className="text-xs text-lake-ink/55">Salva prima le modifiche.</p>}
+                    {checkPrice && (
+                        <p className="text-sm text-lake-ink" data-testid="check-price">
+                            Notte del {checkDate.split("-").reverse().join("/")}: <strong>{euro(checkPrice.refundable_total)}</strong>
+                            {checkPrice.last_minute_saving > 0 && <> (prezzo pieno {euro(checkPrice.full_total)}, con last minute −{checkPrice.last_minute_percent}%)</>}
+                            {" "}· non rimborsabile {euro(checkPrice.non_refundable_total)}
+                        </p>
+                    )}
+                </div>
+            </Card>
+
+            <Card icon={Sparkles} title="Offerta last minute" testid="prices-last-minute">
+                <div className="text-sm text-lake-ink/70 space-y-2 leading-relaxed">
+                    <p><strong>Come funziona.</strong> Quando è attiva, le notti da oggi ai prossimi giorni indicati costano meno della percentuale scelta.
+                        Ogni giorno la finestra si sposta in avanti da sola. Le notti più lontane restano a prezzo pieno.
+                        Lo sconto vale anche sui prezzi personalizzati e si somma a quello della tariffa non rimborsabile.</p>
+                    <p>In home compare una fascia con lo sconto, fino a quale notte vale e i periodi liberi in quei giorni (fino a 4).
+                        Con una data di fine, dopo quel giorno l'offerta si spegne da sola.</p>
+                </div>
+                <div className="flex items-center gap-3 rounded-2xl border border-lake-border p-3">
+                    <Switch data-testid="s-lm-enabled" checked={!!s.last_minute_enabled} onCheckedChange={(v) => update({ last_minute_enabled: v })} />
+                    <span className="text-sm font-semibold text-lake-ink">{s.last_minute_enabled ? "Offerta attiva: prezzi scontati e fascia in home" : "Offerta spenta"}</span>
+                </div>
+                <div className="grid sm:grid-cols-3 gap-4">
+                    <div><Label>Sconto (%)</Label><Input data-testid="s-lm-discount" type="number" min="0" max="90" value={s.last_minute_discount_percent ?? 15} onChange={(e) => update({ last_minute_discount_percent: parseFloat(e.target.value || 0) })} /></div>
+                    <div><Label className="inline-flex items-center">Notti in offerta: da oggi ai prossimi … giorni<InfoTip label="Come si sposta la finestra">La finestra si sposta in avanti da sola ogni giorno. Esempio con 14: oggi 7 dicembre sono scontate le notti fino al 21 dicembre, domani fino al 22, e così via. Le notti più lontane restano a prezzo pieno.</InfoTip></Label><Input data-testid="s-lm-window" type="number" min="1" max="90" value={s.last_minute_window_days ?? 14} onChange={(e) => update({ last_minute_window_days: parseInt(e.target.value || 0, 10) })} /></div>
+                    <div><Label className="inline-flex items-center">Si spegne da sola dopo il (facoltativo)<InfoTip label="Data di fine dell'offerta">È l'ultimo giorno in cui si può prenotare con lo sconto: il giorno dopo l'offerta si spegne da sola, la fascia sparisce dalla home e i prezzi tornano pieni. Le prenotazioni già fatte non cambiano prezzo. Lascia vuoto per tenerla accesa finché non la spegni tu.</InfoTip></Label>
+                        <div className="flex gap-2">
+                            <Input data-testid="s-lm-end" type="date" value={s.last_minute_end_date || ""} onChange={(e) => update({ last_minute_end_date: e.target.value })} />
+                            {s.last_minute_end_date && <button onClick={() => update({ last_minute_end_date: "" })} className="text-xs text-lake-ink/60 underline shrink-0">Togli</button>}
+                        </div>
+                        <p className="text-xs text-lake-ink/55 mt-1">Ultimo giorno per prenotare con lo sconto.</p></div>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-4">
+                    <div><Label>Titolo della fascia</Label><Input data-testid="s-lm-title" maxLength={80} value={s.last_minute_title || ""} onChange={(e) => update({ last_minute_title: e.target.value })} /></div>
+                    <div><Label>Sottotitolo</Label><Input data-testid="s-lm-subtitle" maxLength={140} value={s.last_minute_subtitle || ""} onChange={(e) => update({ last_minute_subtitle: e.target.value })} /></div>
+                </div>
+                <div>
+                    <p className="text-xs font-semibold text-lake-ink/70 mb-2">Anteprima della fascia in home {dirty ? "(si aggiorna dopo il salvataggio)" : "(come la vedono gli ospiti adesso)"}</p>
+                    {lm?.enabled ? <LastMinuteBanner data={lm} preview />
+                        : <p className="text-sm text-lake-ink/55 rounded-2xl border border-dashed border-lake-border p-5 text-center">L'offerta è spenta: in home la fascia non compare.</p>}
+                </div>
+            </Card>
+
+            <div className="sticky admin-sticky-bottom z-20 -mx-4 sm:mx-0 px-4 sm:px-0 py-3 bg-lake-cream/95 backdrop-blur">
+                <button onClick={save} disabled={saving || !dirty} data-testid="save-prices-btn"
+                        className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-lake-blue text-white text-sm font-semibold disabled:opacity-50">
+                    {saving ? "Salvataggio..." : dirty ? "Salva prezzi e offerte" : "Tutto salvato"}
+                </button>
+            </div>
+        </div>
+    );
+}

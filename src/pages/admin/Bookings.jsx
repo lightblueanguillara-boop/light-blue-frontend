@@ -15,6 +15,7 @@ import { fmtItDate, fmtItDateTime } from "../../lib/date";
 import { useRequestActions } from "../../components/admin/RequestActions";
 import BookingEmails from "../../components/admin/BookingEmails";
 import AskReview, { canAskReview } from "../../components/admin/AskReview";
+import EmailComposer from "../../components/admin/EmailComposer";
 
 const statusColors = {
     pending: "bg-amber-100 text-amber-700",
@@ -109,6 +110,7 @@ export default function AdminBookings() {
         toast.info("C'è un messaggio WhatsApp pronto da inviare.");
         navigate(`/admin/whatsapp?highlight=${id}`);
     };
+    const [emailBooking, setEmailBooking] = useState(null);
     const [params, setParams] = useSearchParams();
 
     // Arrivo dal Calendario: ?new=1&ci=...&co=...  (nuova prenotazione)  oppure  ?open=<id>  (scheda)
@@ -854,10 +856,19 @@ export default function AdminBookings() {
                                 <MessageCircle className="w-4 h-4 mr-2" /> WhatsApp
                             </Button>
                         )}
+                        {selectedBooking?.guest_email && selectedBooking.guest_email !== "manual@booking.com" && !["airbnb", "booking"].includes(selectedBooking.source) && (
+                            <Button variant="outline" onClick={() => { setDetailOpen(false); setEmailBooking(selectedBooking); }} className="text-lake-blue-dark border-lake-blue/30" data-testid="detail-email">
+                                <Mail className="w-4 h-4 mr-2" /> Email
+                            </Button>
+                        )}
                         <Button onClick={() => setDetailOpen(false)} className="flex-1 bg-lake-ink hover:bg-lake-ink/90">Chiudi</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            {emailBooking && (
+                <EmailComposer kind="booking" id={emailBooking.id} onClose={() => setEmailBooking(null)} />
+            )}
 
             <Dialog open={manualOpen} onOpenChange={setManualOpen}>
                 <DialogContent className="sm:max-w-[500px]">
