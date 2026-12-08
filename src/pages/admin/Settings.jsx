@@ -205,7 +205,7 @@ function NotificationSettings({ s, update }) {
                         <Switch checked={groups[g.k] !== false} onCheckedChange={(v) => update({ notify_groups: { ...groups, [g.k]: v } })} data-testid={`notify-group-${g.k}`} />
                     </label>
                 ))}
-                <p className="text-xs text-lake-ink/60">Sicurezza e problemi (pagamento da verificare, email non consegnata, nuovo accesso al pannello) sono sempre attive.</p>
+                <p className="text-xs text-lake-ink/60">Sicurezza e problemi (pagamento da verificare, pagamento contestato, rimborso non riuscito o fatto da Stripe, email non consegnata, nuovo accesso al pannello) sono sempre attive.</p>
             </div>
 
             {/* ---- dettaglio e silenzio */}

@@ -18,7 +18,7 @@ export default function PaymentSuccess() {
             if (n >= 8 || cancelled) { if (!cancelled) setStatus("timeout"); return; }
             try {
                 const r = await api.get(`/payments/status/${sessionId}`);
-                if (r.data.payment_status === "paid") { setStatus("paid"); return; }
+                if (r.data.payment_status === "paid") { setStatus(r.data.booking_confirmed === false ? "received" : "paid"); return; }
                 if (r.data.status === "expired") { setStatus("expired"); return; }
             } catch {}
             setAttempts(n + 1);
@@ -42,6 +42,14 @@ export default function PaymentSuccess() {
                             <h1 className="font-display text-3xl text-lake-ink mt-6">Prenotazione confermata</h1>
                             <p className="mt-3 text-lake-ink/70">Grazie! Riceverai a breve un'email di conferma con tutti i dettagli.</p>
                             <Link to="/" className="mt-8 inline-block px-6 py-3 rounded-full bg-lake-blue text-white text-sm font-semibold" data-testid="success-home-btn">Torna alla home</Link>
+                        </>
+                    )}
+                    {status === "received" && (
+                        <>
+                            <CheckCircle2 className="w-12 h-12 text-lake-blue mx-auto" strokeWidth={1.2} />
+                            <h1 className="font-display text-3xl text-lake-ink mt-6">Pagamento ricevuto</h1>
+                            <p className="mt-3 text-lake-ink/70">Abbiamo ricevuto il tuo pagamento, ma la prenotazione non risultava più attiva quando è arrivato. Ti contatteremo a breve per confermare le date oppure restituirti l'importo.</p>
+                            <Link to="/" className="mt-8 inline-block px-6 py-3 rounded-full bg-lake-blue text-white text-sm font-semibold">Torna alla home</Link>
                         </>
                     )}
                     {(status === "expired" || status === "timeout" || status === "error") && (

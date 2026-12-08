@@ -48,6 +48,17 @@ const paymentColors = {
 };
 
 const PAID = ["deposit_paid", "fully_paid"];
+/** Quanto è passato davvero da Stripe (le prenotazioni più vecchie non lo hanno: si usa l'importo previsto). */
+const amountPaid = (b) => Number(b?.amount_paid ?? (b?.payment_choice === "deposit" ? b?.deposit_amount : b?.total_price) ?? 0);
+/** Rimborso parziale: restituita solo una parte di quanto pagato. */
+const partialRefund = (b) => Number(b?.refund_amount) > 0 && Number(b.refund_amount) < amountPaid(b) - 0.005;
+const paymentLabel = (b) => {
+    if (b?.payment_status === "refunded" && partialRefund(b)) return "Rimborso parziale";
+    if (PAID.includes(b?.payment_status) && Number(b?.refund_amount) > 0) return `${paymentLabels[b.payment_status]} · rimborso parziale`;
+    return paymentLabels[b?.payment_status] || b?.payment_status;
+};
+/** Si può ancora usare «Cancella e rimborsa»: pagata e non già rimborsata dal pannello. */
+const canRefund = (b) => PAID.includes(b?.payment_status) && !(b?.refund_at && b?.refund_source !== "stripe");
 /** Pagata online con Stripe: si cancella solo con "Cancella e rimborsa". */
 const paidOnline = (b) => PAID.includes(b?.payment_status) && !!b?.payment_intent_id;
 const euro = (v) => `€ ${Number(v || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -228,7 +239,8 @@ export default function AdminBookings() {
     };
 
     const refundValue = Number(String(refundAmount).replace(",", "."));
-    const refundValid = refundInfo && refundAmount !== "" && Number.isFinite(refundValue) && refundValue >= 0 && refundValue <= refundInfo.paid;
+    const refundMax = refundInfo ? (refundInfo.max ?? refundInfo.paid) : 0;
+    const refundValid = refundInfo && refundAmount !== "" && Number.isFinite(refundValue) && refundValue >= 0 && refundValue <= refundMax;
 
     const confirmRefund = async () => {
         if (!refundBooking || !refundValid) return;
@@ -342,7 +354,7 @@ export default function AdminBookings() {
     );
     const PaymentBadge = ({ b }) => (
         <Badge className={`${paymentColors[b.payment_status] || ""} border-none text-[10px] uppercase font-bold whitespace-nowrap`}>
-            {paymentLabels[b.payment_status] || b.payment_status}
+            {paymentLabel(b)}
         </Badge>
     );
     const StatusSelect = ({ b, className = "" }) => (
@@ -648,7 +660,7 @@ export default function AdminBookings() {
                 <TabsContent value="archive">
                     <div className="mb-4 flex items-start gap-2 text-sm text-lake-ink/60">
                         <Archive className="w-4 h-4 mt-0.5 shrink-0" />
-                        <span>Prenotazioni cancellate, richieste rifiutate e scadute vengono conservate per storico. Il rimborso delle cancellazioni va gestito su Stripe.</span>
+                        <span>Prenotazioni cancellate, richieste rifiutate e scadute vengono conservate per storico. I rimborsi si fanno dalla scheda della prenotazione con «Cancella e rimborsa»; quelli fatti direttamente dalla Dashboard di Stripe vengono segnati da soli.</span>
                     </div>
                     <BookingsTable rows={archivedItems} showActions={false} />
                 </TabsContent>
@@ -721,12 +733,17 @@ export default function AdminBookings() {
                                 </div>
                             </div>
                             <p className="text-xs text-lake-ink/60">{refundInfo.reason}</p>
+                            {refundInfo.refunded_before > 0 && (
+                                <p className="text-xs text-sky-900 bg-sky-50 border border-sky-100 rounded-sm p-2" data-testid="refund-before">
+                                    Su Stripe hai già rimborsato <strong>{euro(refundInfo.refunded_before)}</strong>: puoi rimborsare ancora al massimo <strong>{euro(refundMax)}</strong>.
+                                </p>
+                            )}
                             <div className="space-y-1.5">
                                 <Label htmlFor="refund-amount">Importo da rimborsare (€)</Label>
-                                <Input id="refund-amount" data-testid="refund-amount" type="number" inputMode="decimal" min={0} max={refundInfo.paid} step="0.01"
+                                <Input id="refund-amount" data-testid="refund-amount" type="number" inputMode="decimal" min={0} max={refundMax} step="0.01"
                                     value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} />
                                 {!refundValid && refundAmount !== "" && (
-                                    <p className="text-xs text-rose-600">Inserisci un importo tra 0 e {euro(refundInfo.paid)}.</p>
+                                    <p className="text-xs text-rose-600">Inserisci un importo tra 0 e {euro(refundMax)}.</p>
                                 )}
                                 <p className="text-xs text-lake-ink/50">Puoi cambiarlo (per esempio per un gesto di cortesia). Con 0 la prenotazione viene cancellata senza rimborso.</p>
                             </div>
@@ -788,7 +805,7 @@ export default function AdminBookings() {
                                 <div className="text-right">
                                     <Label className="text-[10px] uppercase text-slate-400 font-bold">Totale</Label>
                                     <p className="font-bold text-2xl text-lake-blue">€{selectedBooking.total_price}</p>
-                                    <p className="text-[11px] text-slate-500 font-semibold">{paymentLabels[selectedBooking.payment_status] || selectedBooking.payment_status}</p>
+                                    <p className="text-[11px] text-slate-500 font-semibold">{paymentLabel(selectedBooking)}</p>
                                 </div>
                             </div>
                             {selectedBooking.paid_while_closed && !selectedBooking.refund_at && (
@@ -800,10 +817,30 @@ export default function AdminBookings() {
                                     </div>
                                 </div>
                             )}
+                            {selectedBooking.dispute && (
+                                <div className={`p-3 rounded-sm border flex gap-2 ${["won", "lost", "warning_closed"].includes(selectedBooking.dispute.status) ? "bg-slate-50 border-slate-200" : "bg-rose-50 border-rose-200"}`} data-testid="dispute-alert">
+                                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                                    <div className="text-sm text-rose-900 leading-relaxed">
+                                        <strong>Pagamento contestato</strong> ({selectedBooking.dispute.status_label}): {euro(selectedBooking.dispute.amount)}, {selectedBooking.dispute.reason}.
+                                        {selectedBooking.dispute.due_by && !["won", "lost", "warning_closed"].includes(selectedBooking.dispute.status) && (
+                                            <> Rispondi su Stripe (Pagamenti → Contestazioni) entro il <strong>{fmtItDate(selectedBooking.dispute.due_by.slice(0, 10))}</strong>.</>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                            {selectedBooking.refund_failed_at && (
+                                <div className="bg-rose-50 p-3 rounded-sm border border-rose-200 flex gap-2" data-testid="refund-failed">
+                                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                                    <div className="text-sm text-rose-900 leading-relaxed">
+                                        Il {fmtItDateTime(selectedBooking.refund_failed_at)} Stripe <strong>non è riuscito</strong> a restituire {euro(selectedBooking.refund_failed_amount)} all'ospite.
+                                        I soldi sono tornati sul tuo saldo Stripe: rimborsalo in un altro modo (per esempio con un bonifico).
+                                    </div>
+                                </div>
+                            )}
                             {selectedBooking.refund_at && (
                                 <div className="bg-sky-50 p-3 rounded-sm border border-sky-100 text-sm text-sky-900">
                                     {selectedBooking.refund_amount > 0
-                                        ? <>Rimborsati <strong>{euro(selectedBooking.refund_amount)}</strong> il {fmtItDateTime(selectedBooking.refund_at)}.</>
+                                        ? <>Rimborsati <strong>{euro(selectedBooking.refund_amount)}</strong>{partialRefund(selectedBooking) ? <> su {euro(amountPaid(selectedBooking))} pagati</> : null} il {fmtItDateTime(selectedBooking.refund_at)}{selectedBooking.refund_source === "stripe" ? " (dalla Dashboard di Stripe)" : ""}.</>
                                         : <>Cancellata senza rimborso il {fmtItDateTime(selectedBooking.refund_at)}.</>}
                                 </div>
                             )}
@@ -846,7 +883,7 @@ export default function AdminBookings() {
                         {selectedBooking?.status === "awaiting_payment" && (
                             <Button variant="outline" onClick={() => { setDetailOpen(false); requestActions.askReject(selectedBooking); }} className="text-rose-600 border-rose-200"><XCircle className="w-4 h-4 mr-1.5" /> Annulla richiesta</Button>
                         )}
-                        {PAID.includes(selectedBooking?.payment_status) && !selectedBooking?.refund_at && (
+                        {canRefund(selectedBooking) && (
                             <Button variant="outline" onClick={() => askRefund(selectedBooking)} className="text-rose-600 border-rose-200" data-testid="detail-refund">
                                 <RotateCcw className="w-4 h-4 mr-1.5" /> Cancella e rimborsa
                             </Button>
