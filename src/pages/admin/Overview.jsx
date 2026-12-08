@@ -200,7 +200,7 @@ export default function AdminOverview() {
 
             {/* numeri */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <Kpi testid="stat-revenue" icon={Euro} tone="bg-sky-50 text-[#2490B0]" label="Guadagni ultimi 12 mesi" value={euro0(t.revenue)}
+                <Kpi testid="stat-revenue" icon={Euro} tone="bg-sky-50 text-[#2490B0]" label="Incassato ultimi 12 mesi" value={euro0(t.revenue)} hint="tolti i rimborsi"
                      trend={<Trend now={t.revenue} prev={t.revenue_prev} />} />
                 <Kpi testid="stat-nights" icon={MoonStar} tone="bg-violet-50 text-violet-600" label="Notti prenotate (12 mesi)" value={t.nights}
                      trend={<Trend now={t.nights} prev={t.nights_prev} />} />
@@ -212,7 +212,7 @@ export default function AdminOverview() {
             {/* grafici */}
             <div className="grid lg:grid-cols-2 gap-4 sm:gap-6">
                 <section className="admin-card bg-white border border-lake-border p-5 sm:p-6" data-testid="chart-revenue">
-                    <h2 className="font-display text-lg text-lake-ink font-normal">Guadagni per mese</h2>
+                    <h2 className="font-display text-lg text-lake-ink font-normal">Incassato per mese</h2>
                     <p className="text-xs text-lake-ink/50">Prenotazioni saldate, per mese di arrivo</p>
                     <div className="h-56 sm:h-64 mt-4 -ml-2">
                         <ResponsiveContainer>

@@ -880,6 +880,9 @@ export default function AdminBookings() {
                                 <Button variant="outline" onClick={() => { setDetailOpen(false); requestActions.askReject(selectedBooking); }} className="text-rose-600 border-rose-200" data-testid="detail-reject"><XCircle className="w-4 h-4 mr-1.5" /> Rifiuta</Button>
                             </>
                         )}
+                        {["awaiting_payment", "expired"].includes(selectedBooking?.status) && selectedBooking?.payment_url && selectedBooking?.payment_status === "unpaid" && (
+                            <Button onClick={() => { setDetailOpen(false); requestActions.askNewLink(selectedBooking); }} className="bg-emerald-600 hover:bg-emerald-700" data-testid="detail-new-link"><RotateCcw className="w-4 h-4 mr-1.5" /> Nuovo link di pagamento</Button>
+                        )}
                         {selectedBooking?.status === "awaiting_payment" && (
                             <Button variant="outline" onClick={() => { setDetailOpen(false); requestActions.askReject(selectedBooking); }} className="text-rose-600 border-rose-200"><XCircle className="w-4 h-4 mr-1.5" /> Annulla richiesta</Button>
                         )}

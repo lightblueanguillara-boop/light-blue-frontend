@@ -32,8 +32,10 @@ export function useRequestActions(onChange) {
             const { type, booking } = decision;
             const r = type === "approve"
                 ? await api.post(`/admin/bookings/${booking.id}/approve`)
-                : await api.post(`/admin/bookings/${booking.id}/reject`, { reason: rejectReason });
-            const what = type === "approve" ? "Richiesta accettata" : "Richiesta rifiutata";
+                : type === "relink"
+                    ? await api.post(`/admin/bookings/${booking.id}/new-payment-link`)
+                    : await api.post(`/admin/bookings/${booking.id}/reject`, { reason: rejectReason });
+            const what = { approve: "Richiesta accettata", relink: "Nuovo link di pagamento inviato", reject: "Richiesta rifiutata" }[type];
             const mail = r.data.email_sent ? "email inviata all'ospite" : "email NON inviata (vedi Registro email)";
             setDecision(null);
             setRejectReason("");
@@ -57,15 +59,16 @@ export function useRequestActions(onChange) {
     const openWhatsapp = (b) => setWaBooking(b);
 
     const askApprove = (b) => setDecision({ type: "approve", booking: b });
+    const askNewLink = (b) => setDecision({ type: "relink", booking: b });
     const askReject = (b) => { setRejectReason(""); setDecision({ type: "reject", booking: b }); };
 
     const dialogs = (
         <>
         <Dialog open={!!decision} onOpenChange={(o) => !o && setDecision(null)}>
-            <DialogContent className={`sm:max-w-[460px] border-t-4 ${decision?.type === "approve" ? "border-t-emerald-500" : "border-t-rose-400"}`}>
+            <DialogContent className={`sm:max-w-[460px] border-t-4 ${decision?.type === "reject" ? "border-t-rose-400" : "border-t-emerald-500"}`}>
                 <DialogHeader>
                     <DialogTitle className="text-xl font-display text-lake-ink">
-                        {decision?.type === "approve" ? "Accetta richiesta" : "Rifiuta richiesta"}
+                        {{ approve: "Accetta richiesta", relink: "Invia nuovo link di pagamento", reject: "Rifiuta richiesta" }[decision?.type]}
                     </DialogTitle>
                     {decision && (
                         <DialogDescription className="pt-2">
@@ -74,7 +77,9 @@ export function useRequestActions(onChange) {
                         </DialogDescription>
                     )}
                 </DialogHeader>
-                {decision?.type === "approve" ? (
+                {decision?.type === "relink" ? (
+                    <p className="text-sm text-lake-ink/80">All'ospite arriva di nuovo l'email con un <strong>link di pagamento nuovo</strong> e una nuova scadenza (e, se ha accettato WhatsApp, il messaggio va nella coda). Il link vecchio smette di funzionare. Le date restano bloccate fino alla nuova scadenza.</p>
+                ) : decision?.type === "approve" ? (
                     <p className="text-sm text-lake-ink/80">All'ospite verrà inviata un'email con il <strong>link di pagamento</strong> (e, se ha accettato WhatsApp, il messaggio andrà nella coda da inviare). La prenotazione sarà confermata automaticamente quando avrà pagato; se non paga entro la scadenza, le date si liberano.</p>
                 ) : (
                     <div className="space-y-2">
@@ -85,8 +90,8 @@ export function useRequestActions(onChange) {
                 )}
                 <DialogFooter className="gap-2 sm:gap-0">
                     <Button variant="outline" onClick={() => setDecision(null)} disabled={deciding}>Annulla</Button>
-                    <Button onClick={decide} disabled={deciding} data-testid="confirm-decision" className={decision?.type === "approve" ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "bg-rose-500 hover:bg-rose-600 text-white"}>
-                        {deciding ? "Attendere..." : decision?.type === "approve" ? "Accetta e invia link" : "Rifiuta e avvisa"}
+                    <Button onClick={decide} disabled={deciding} data-testid="confirm-decision" className={decision?.type === "reject" ? "bg-rose-500 hover:bg-rose-600 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white"}>
+                        {deciding ? "Attendere..." : { approve: "Accetta e invia link", relink: "Invia nuovo link", reject: "Rifiuta e avvisa" }[decision?.type]}
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -96,5 +101,5 @@ export function useRequestActions(onChange) {
         </>
     );
 
-    return { askApprove, askReject, openWhatsapp, dialogs };
+    return { askApprove, askReject, askNewLink, openWhatsapp, dialogs };
 }

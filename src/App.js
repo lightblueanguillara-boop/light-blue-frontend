@@ -28,6 +28,7 @@ import AdminWhatsApp from "./pages/admin/WhatsApp";
 import AdminMessages from "./pages/admin/Messages";
 import AdminReviews from "./pages/admin/Reviews";
 import AdminPrices from "./pages/admin/Prices";
+import AdminPayments from "./pages/admin/Payments";
 
 function RequireAuth({ children }) {
     const token = localStorage.getItem("lv_admin_token");
@@ -70,6 +71,7 @@ function App() {
                         <Route path="messages" element={<AdminMessages />} />
                         <Route path="reviews" element={<AdminReviews />} />
                         <Route path="prezzi" element={<AdminPrices />} />
+                        <Route path="pagamenti" element={<AdminPayments />} />
                         <Route path="crm" element={<AdminCRM />} />
                         <Route path="marketing" element={<AdminMarketing />} />
                         <Route path="gallery" element={<AdminGallery />} />
