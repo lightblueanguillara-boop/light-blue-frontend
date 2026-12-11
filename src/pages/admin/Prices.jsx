@@ -1,18 +1,17 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Plus, Trash2, Sparkles, Euro, CalendarRange, Search, CreditCard } from "lucide-react";
+import { Plus, Trash2, Sparkles, Euro, CalendarRange, Search, CreditCard, CalendarCheck, ShieldCheck } from "lucide-react";
 import { api } from "../../lib/api";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Switch } from "../../components/ui/switch";
 import LastMinuteBanner from "../../components/site/LastMinuteBanner";
 import InfoTip from "../../components/admin/InfoTip";
+import { Textarea } from "../../components/ui/textarea";
+import { PRICE_FIELDS } from "../../lib/priceFields";
 
-// campi di questa pagina: si salvano solo questi (il resto resta in Impostazioni)
-const FIELDS = ["default_price_per_night", "deposit_percent", "non_refundable_discount_percent", "seasonal_rates",
-    "deposit_enabled", "balance_due_days", "pay_at_property_enabled",
-    "last_minute_enabled", "last_minute_discount_percent", "last_minute_window_days", "last_minute_end_date",
-    "last_minute_title", "last_minute_subtitle"];
+// campi di questa pagina: si salvano solo questi (Impostazioni non li tocca)
+const FIELDS = PRICE_FIELDS;
 const PRIORITY = [[1, "Normale"], [2, "Alta"], [3, "Massima"]];
 const YEAR = new Date().getFullYear();
 const euro = (v) => `€ ${Number(v || 0).toLocaleString("it-IT", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
@@ -73,10 +72,70 @@ function RateRow({ r, i, onChange, onRemove }) {
     );
 }
 
+
+/** Come si prenota: su richiesta o immediata, e i tempi. */
+function BookingRules({ s, update }) {
+    const mode = s.booking_mode || "request";
+    return (
+        <Card icon={CalendarCheck} title="Come si prenota" testid="prices-booking-mode">
+            <div className="grid md:grid-cols-2 gap-3">
+                {[
+                    { v: "request", t: "Su richiesta", d: "L'ospite invia una richiesta, tu la accetti o rifiuti dal pannello. Se accetti riceve il link per pagare." },
+                    { v: "instant", t: "Immediata", d: "L'ospite paga subito con Stripe e la prenotazione è confermata senza il tuo intervento. Più veloce, ma non puoi scegliere." },
+                ].map((o) => (
+                    <button type="button" key={o.v} onClick={() => update({ booking_mode: o.v })} data-testid={`mode-${o.v}`} aria-pressed={mode === o.v}
+                        className={`text-left p-4 rounded-2xl border-2 transition-all ${mode === o.v ? "border-lake-blue bg-lake-blue/5" : "border-lake-border hover:border-lake-border/70"}`}>
+                        <p className="font-bold text-lake-ink">{o.t}</p>
+                        <p className="text-sm text-lake-ink/65 mt-1">{o.d}</p>
+                    </button>
+                ))}
+            </div>
+            {mode === "request" && (
+                <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                        <Label className="inline-flex items-center">Ore per rispondere a una richiesta<InfoTip label="Tempo per rispondere">Mentre aspetti di rispondere, quelle date restano bloccate per l'ospite. Se non rispondi entro questo tempo la richiesta si chiude da sola, l'ospite riceve un'email e le date tornano libere. Ti arriva un avviso sul telefono prima della scadenza.</InfoTip></Label>
+                        <Input type="number" min={1} max={168} data-testid="s-hold-hours" value={s.request_hold_hours ?? 24} onChange={(e) => update({ request_hold_hours: parseInt(e.target.value || 0, 10) })} />
+                        <p className="text-xs text-lake-ink/55 mt-1">Intanto le date restano bloccate (da 1 a 168 ore).</p>
+                    </div>
+                    <div>
+                        <Label className="inline-flex items-center">Ore per pagare dopo che hai accettato<InfoTip label="Tempo per pagare">Dopo che accetti, l'ospite ha questo tempo per pagare con il link ricevuto. Se non paga, la prenotazione si chiude da sola e le date tornano libere. Massimo 24 ore: è un limite di Stripe.</InfoTip></Label>
+                        <Input type="number" min={1} max={24} data-testid="s-payment-hours" value={s.payment_link_hours ?? 24} onChange={(e) => update({ payment_link_hours: parseInt(e.target.value || 0, 10) })} />
+                        <p className="text-xs text-lake-ink/55 mt-1">Massimo 24 ore (limite di Stripe).</p>
+                    </div>
+                </div>
+            )}
+        </Card>
+    );
+}
+
+/** Disdetta: giorni di disdetta gratuita (tariffa rimborsabile) e sconto della non rimborsabile. */
+function CancellationRules({ s, update }) {
+    const n = Number(s.free_cancellation_days) || 10;
+    const ex = new Date(); ex.setDate(ex.getDate() + 60);
+    const lim = new Date(ex); lim.setDate(lim.getDate() - n);
+    const fmt = (d) => d.toLocaleDateString("it-IT", { day: "numeric", month: "long" });
+    return (
+        <Card icon={ShieldCheck} title="Disdetta e tariffe" testid="prices-cancellation">
+            <p className="text-sm text-lake-ink/70 leading-relaxed">
+                Quando prenota, l'ospite sceglie tra due tariffe: <strong>rimborsabile</strong> (può disdire gratis fino a qualche giorno prima)
+                e <strong>non rimborsabile</strong> (costa meno, ma se disdice non riceve niente).
+            </p>
+            <div className="grid sm:grid-cols-2 gap-4">
+                <div><Label className="inline-flex items-center">Disdetta gratuita fino a quanti giorni prima dell'arrivo<InfoTip label="Come funziona la disdetta gratuita">Con la tariffa rimborsabile l'ospite riceve indietro tutto se disdice almeno questi giorni prima dell'arrivo; dopo, nessun rimborso. Vale per le prenotazioni nuove: quelle già fatte tengono la regola accettata dall'ospite quando ha prenotato. Il numero compare sul sito, nelle Condizioni e nelle email, e lo usa il pulsante «Cancella e rimborsa».</InfoTip></Label>
+                    <Input data-testid="s-free-cancel-days" type="number" min="1" max="60" value={s.free_cancellation_days ?? 10} onChange={(e) => update({ free_cancellation_days: parseInt(e.target.value || 0, 10) })} />
+                    <p className="text-xs text-lake-ink/55 mt-1">Es.: arrivo il {fmt(ex)} → rimborso completo se disdice entro il {fmt(lim)}.</p></div>
+                <div><Label className="inline-flex items-center">Sconto tariffa non rimborsabile (%)<InfoTip label="Come funziona la tariffa non rimborsabile">Chi sceglie la tariffa non rimborsabile paga meno, ma se cancella non riceve nessun rimborso. Si somma al last minute: prima si toglie lo sconto last minute, poi questo. Esempio: notte €100, last minute 15% → €85, non rimborsabile 5% → €80,75.</InfoTip></Label><Input data-testid="s-non-refundable-discount" type="number" min="0" max="90" step="0.5" value={s.non_refundable_discount_percent ?? 5} onChange={(e) => update({ non_refundable_discount_percent: parseFloat(e.target.value || 0) })} />
+                    <p className="text-xs text-lake-ink/55 mt-1">Es. 5%: una notte a €100 diventa €95 per chi rinuncia al rimborso.</p></div>
+            </div>
+        </Card>
+    );
+}
+
 /** Come pagano gli ospiti: acconto online + saldo, pagamento in struttura. Entrambi spenti di base. */
 function PaymentOptions({ s, update }) {
     const pct = Number(s.deposit_percent) || 0;
     const days = Number(s.balance_due_days) || 10;
+    const cancelDays = Number(s.free_cancellation_days) || 10;
     const example = 360;
     const dep = Math.round(example * pct) / 100;
     const instant = s.booking_mode === "instant";
@@ -99,9 +158,18 @@ function PaymentOptions({ s, update }) {
                 <div className={`grid sm:grid-cols-2 gap-4 ${s.deposit_enabled ? "" : "opacity-50"}`}>
                     <div><Label className="inline-flex items-center">Acconto (%)<InfoTip label="Come funziona l'acconto">Per confermare la prenotazione l'ospite paga online questa percentuale del totale. Il resto (il saldo) lo paga online più tardi, con un link personale che gli mandiamo noi.</InfoTip></Label>
                         <Input data-testid="s-deposit" type="number" min="1" max="99" disabled={!s.deposit_enabled} value={s.deposit_percent} onChange={(e) => update({ deposit_percent: parseFloat(e.target.value || 0) })} /></div>
-                    <div><Label className="inline-flex items-center">Saldo entro quanti giorni prima dell'arrivo<InfoTip label="Quanti giorni scegliere">Ti consigliamo 10, come la disdetta gratuita della tariffa rimborsabile: così l'ospite paga il saldo proprio quando i soldi diventano non rimborsabili, e non devi restituirgli il saldo se disdice in tempo. Chi prenota quando mancano meno giorni di questi paga tutto subito. Vale per le prenotazioni nuove: quelle già fatte tengono la loro scadenza.</InfoTip></Label>
+                    <div><Label className="inline-flex items-center">Saldo entro quanti giorni prima dell'arrivo<InfoTip label="Quanti giorni scegliere">Ti consigliamo lo stesso numero della disdetta gratuita (qui sopra): così l'ospite paga il saldo proprio quando i soldi diventano non rimborsabili, e non devi restituirgli il saldo se disdice in tempo. Chi prenota quando mancano meno giorni di questi paga tutto subito. Vale per le prenotazioni nuove: quelle già fatte tengono la loro scadenza.</InfoTip></Label>
                         <Input data-testid="s-balance-days" type="number" min="1" max="60" disabled={!s.deposit_enabled} value={s.balance_due_days ?? 10} onChange={(e) => update({ balance_due_days: parseInt(e.target.value || 0, 10) })} /></div>
                 </div>
+                {s.deposit_enabled && days !== cancelDays && (
+                    <p className="text-xs text-amber-800 bg-amber-50 rounded-xl p-3" data-testid="balance-days-hint">
+                        La disdetta gratuita è di {cancelDays} giorni e il saldo scade {days} giorni prima dell'arrivo.
+                        {days > cancelDays
+                            ? " Chi paga il saldo e poi disdice in tempo va rimborsato anche del saldo."
+                            : " Per qualche giorno l'ospite non può più disdire gratis, ma non ha ancora pagato il saldo."}
+                        {" "}Di solito conviene lo stesso numero.
+                    </p>
+                )}
                 {s.deposit_enabled && pct > 0 && pct < 100 && (
                     <div className="text-xs text-lake-ink/70 rounded-xl bg-lake-cream p-3 space-y-1" data-testid="deposit-example">
                         <p><strong>Esempio</strong> con un soggiorno da {euro(example)}:</p>
@@ -123,7 +191,7 @@ function PaymentOptions({ s, update }) {
                     Attenzione: se l'ospite non si presenta non incassi nulla e le date sono rimaste bloccate.
                 </p>
                 {instant && s.pay_at_property_enabled && (
-                    <p className="text-xs text-rose-700">Il sito ora è in modalità «pagamento immediato»: il pagamento in struttura compare solo con le prenotazioni su richiesta (Impostazioni → Prenotazioni).</p>
+                    <p className="text-xs text-rose-700">Il sito ora è in modalità «pagamento immediato»: il pagamento in struttura compare solo con le prenotazioni su richiesta (vedi «Come si prenota» qui sopra).</p>
                 )}
             </div>
         </Card>
@@ -183,15 +251,20 @@ export default function AdminPrices() {
                 <p className="text-sm text-lake-ink/65 mt-2 max-w-2xl">
                     Come si calcola il prezzo di una notte: se nel <a href="/admin/calendar" className="underline">Calendario</a> hai messo un prezzo personalizzato vale quello,
                     altrimenti la tariffa stagionale di quel periodo, altrimenti il prezzo base. Poi, se è attiva, si toglie l'offerta last minute.
+                    Qui trovi anche come si prenota, la disdetta e come pagano gli ospiti.
                 </p>
             </div>
 
-            <Card icon={Euro} title="Prezzo base e regole" testid="prices-base">
+            <BookingRules s={s} update={update} />
+
+            <CancellationRules s={s} update={update} />
+
+            <Card icon={Euro} title="Prezzo base e imposta di soggiorno" testid="prices-base">
                 <div className="grid sm:grid-cols-2 gap-4">
                     <div><Label className="inline-flex items-center">Prezzo base a notte (€)<InfoTip label="Cos'è il prezzo base">Vale solo nei giorni che non hanno una tariffa stagionale e a cui non hai dato un prezzo a mano nel Calendario. Se c'è un prezzo nel Calendario vince quello, poi la tariffa stagionale, infine il prezzo base.</InfoTip></Label><Input data-testid="s-price" type="number" min="1" value={s.default_price_per_night} onChange={(e) => update({ default_price_per_night: parseFloat(e.target.value || 0) })} />
                         <p className="text-xs text-lake-ink/55 mt-1">Vale nei giorni senza tariffa stagionale.</p></div>
-                    <div><Label className="inline-flex items-center">Sconto tariffa non rimborsabile (%)<InfoTip label="Come funziona la tariffa non rimborsabile">Chi sceglie la tariffa non rimborsabile paga meno, ma se cancella non riceve nessun rimborso. Si somma al last minute: prima si toglie lo sconto last minute, poi questo. Esempio: notte €100, last minute 15% → €85, non rimborsabile 5% → €80,75.</InfoTip></Label><Input data-testid="s-non-refundable-discount" type="number" min="0" max="90" step="0.5" value={s.non_refundable_discount_percent ?? 5} onChange={(e) => update({ non_refundable_discount_percent: parseFloat(e.target.value || 0) })} />
-                        <p className="text-xs text-lake-ink/55 mt-1">Es. 5%: una notte a €100 diventa €95 per chi rinuncia al rimborso.</p></div>
+                    <div><Label className="inline-flex items-center">Imposta di soggiorno<InfoTip label="Imposta di soggiorno">Testo che l'ospite legge nel modulo di prenotazione e nelle Condizioni. Il sito non la aggiunge al prezzo: si paga in loco. Lascia vuoto se non è prevista.</InfoTip></Label>
+                        <Textarea rows={2} data-testid="s-legal-tourist-tax" placeholder="Es.: Imposta di soggiorno di € X a persona per notte, da pagare in loco. Esenti i minori di 10 anni." value={s.tourist_tax_note || ""} onChange={(e) => update({ tourist_tax_note: e.target.value })} /></div>
                 </div>
             </Card>
 

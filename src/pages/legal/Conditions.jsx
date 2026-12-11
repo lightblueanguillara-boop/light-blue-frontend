@@ -3,6 +3,7 @@ import LegalLayout, { Field, useVillaInfo } from "./LegalLayout";
 
 export default function Conditions() {
     const i = useVillaInfo() || {};
+    const cancelDays = i.free_cancellation_days || 10;
     return (
         <LegalLayout title="Condizioni di prenotazione" updated="11-12-2026">
             <p>
@@ -57,7 +58,7 @@ export default function Conditions() {
                         <strong>Pagamento in struttura</strong>: con la Tariffa Rimborsabile puoi scegliere di pagare
                         l'intero importo all'arrivo, in struttura. In questo caso la prenotazione è confermata quando il
                         gestore accetta la richiesta, senza alcun pagamento online. Se non puoi più venire, avvisa il
-                        gestore almeno 10 giorni prima dell'arrivo.
+                        gestore almeno {cancelDays} giorni prima dell'arrivo.
                     </li>
                 )}
                 <li>I pagamenti online avvengono con carta tramite Stripe. Il sito non conserva i dati della carta.</li>
@@ -67,8 +68,9 @@ export default function Conditions() {
             <ul>
                 <li>
                     <strong>Tariffa Rimborsabile</strong>: cancellazione gratuita con rimborso del 100% dell'importo
-                    pagato se la disdetta arriva almeno 10 giorni prima della data di arrivo. Per disdette successive o
-                    in caso di mancata presentazione non è previsto alcun rimborso.
+                    pagato se la disdetta arriva almeno {cancelDays} giorni prima della data di arrivo. Per disdette successive o
+                    in caso di mancata presentazione non è previsto alcun rimborso. Vale la regola indicata al momento
+                    della prenotazione e riportata nell'email di conferma.
                 </li>
                 <li>
                     <strong>Tariffa Non Rimborsabile</strong>: prezzo scontato; in caso di cancellazione, modifica o

@@ -1015,7 +1015,7 @@ export default function AdminBookings() {
                                 onChange={e => setManualForm({ ...manualForm, is_refundable: e.target.value })}
                                 className="flex h-10 w-full rounded-sm border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-lake-blue text-lake-ink"
                             >
-                                <option value="true">Rimborsabile (100% fino a 10 giorni prima)</option>
+                                <option value="true">Rimborsabile (disdetta gratuita come in Prezzi e offerte)</option>
                                 <option value="false">Non Rimborsabile</option>
                             </select>
                         </div>

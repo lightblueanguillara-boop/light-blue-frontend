@@ -9,6 +9,7 @@ import InfoTip from "../../components/admin/InfoTip";
 import { Switch } from "../../components/ui/switch";
 import { fmtItDateTime } from "../../lib/date";
 import { api } from "../../lib/api";
+import { PRICE_FIELDS } from "../../lib/priceFields";
 import { logoUrl, shareImageUrl } from "../../lib/brand";
 import { currentSubscription, disablePush, enablePush, isIOS, isStandalone, pushSupported } from "../../lib/push";
 import { Button } from "../../components/ui/button";
@@ -326,9 +327,6 @@ export default function AdminSettings() {
     const save = async () => {
         setSaving(true);
         try {
-            const PRICE_FIELDS = ["default_price_per_night", "deposit_percent", "non_refundable_discount_percent", "seasonal_rates",
-                "deposit_enabled", "balance_due_days", "pay_at_property_enabled",
-                "last_minute_enabled", "last_minute_discount_percent", "last_minute_window_days", "last_minute_end_date", "last_minute_title", "last_minute_subtitle"];
             const body = Object.fromEntries(Object.entries(s).filter(([k]) => !PRICE_FIELDS.includes(k)));
             await api.put("/admin/settings", body); toast.success("Impostazioni salvate");
         }
@@ -380,39 +378,6 @@ export default function AdminSettings() {
                 </div>
             </div>
 
-            <div className="bg-white border border-lake-border rounded-sm p-5 sm:p-8 space-y-5" data-testid="s-booking-mode">
-                <div>
-                    <p className="font-display text-xl text-lake-ink inline-flex items-center">Modalità di prenotazione<InfoTip label="Su richiesta o immediata"><strong>Su richiesta:</strong> l'ospite chiede le date, tu decidi se accettare; solo dopo il tuo sì riceve il link per pagare. Utile se vuoi sapere chi arriva. <span className="block mt-2"><strong>Immediata:</strong> l'ospite paga subito con la carta e la prenotazione è confermata senza il tuo intervento. Più veloce, ma non puoi scegliere.</span></InfoTip></p>
-                    <p className="text-sm text-lake-ink/60 mt-1">Scegli come gli ospiti prenotano dal sito.</p>
-                </div>
-                <div className="grid md:grid-cols-2 gap-3">
-                    {[
-                        { v: "request", t: "Su richiesta", d: "L'ospite invia una richiesta, tu la accetti o rifiuti dal pannello. Se accetti riceve il link per pagare." },
-                        { v: "instant", t: "Immediata", d: "L'ospite paga subito con Stripe e la prenotazione è confermata automaticamente." },
-                    ].map((o) => (
-                        <button type="button" key={o.v} onClick={() => update({ booking_mode: o.v })} data-testid={`mode-${o.v}`}
-                            className={`text-left p-4 rounded-sm border-2 transition-all ${(s.booking_mode || "request") === o.v ? "border-lake-blue bg-lake-blue/5" : "border-lake-border hover:border-lake-border/70"}`}>
-                            <p className="font-bold text-lake-ink">{o.t}</p>
-                            <p className="text-sm text-lake-ink/65 mt-1">{o.d}</p>
-                        </button>
-                    ))}
-                </div>
-                {(s.booking_mode || "request") === "request" && (
-                    <div className="grid md:grid-cols-2 gap-5">
-                        <div>
-                            <Label className="inline-flex items-center">Ore per rispondere a una richiesta (date bloccate)<InfoTip label="Tempo per rispondere">Mentre aspetti di rispondere, quelle date restano bloccate per l'ospite. Se non rispondi entro questo tempo la richiesta si chiude da sola, l'ospite riceve un'email e le date tornano libere. Ti arriva un avviso sul telefono prima della scadenza.</InfoTip></Label>
-                            <Input type="number" min={1} max={168} data-testid="s-hold-hours" value={s.request_hold_hours ?? 24} onChange={(e) => update({ request_hold_hours: parseInt(e.target.value || 0) })} />
-                            <p className="text-xs text-lake-ink/50 mt-1">Scaduto il tempo senza risposta, la richiesta si chiude e le date si liberano (1-168 ore).</p>
-                        </div>
-                        <div>
-                            <Label className="inline-flex items-center">Ore per pagare dopo l'accettazione<InfoTip label="Tempo per pagare">Dopo che accetti, l'ospite ha questo tempo per pagare con il link ricevuto. Se non paga, la prenotazione si chiude da sola e le date tornano libere. Massimo 24 ore: è un limite di Stripe.</InfoTip></Label>
-                            <Input type="number" min={1} max={24} data-testid="s-payment-hours" value={s.payment_link_hours ?? 24} onChange={(e) => update({ payment_link_hours: parseInt(e.target.value || 0) })} />
-                            <p className="text-xs text-lake-ink/50 mt-1">Durata del link di pagamento Stripe (massimo 24 ore, limite di Stripe).</p>
-                        </div>
-                    </div>
-                )}
-            </div>
-
             <div className="bg-white border border-lake-border rounded-sm p-5 sm:p-8 grid md:grid-cols-2 gap-5" data-testid="s-legal">
                 <div className="md:col-span-2">
                     <p className="font-display text-xl text-lake-ink">Dati legali (privacy e condizioni)</p>
@@ -421,7 +386,6 @@ export default function AdminSettings() {
                 <div><Label>Titolare (nome e cognome o ragione sociale)</Label><Input data-testid="s-legal-owner" value={s.legal_owner_name || ""} onChange={(e) => update({ legal_owner_name: e.target.value })} /></div>
                 <div><Label>Codice fiscale o Partita IVA</Label><Input data-testid="s-legal-taxid" value={s.legal_owner_tax_id || ""} onChange={(e) => update({ legal_owner_tax_id: e.target.value })} /></div>
                 <div className="md:col-span-2"><Label>Indirizzo del titolare (residenza o sede)</Label><Input data-testid="s-legal-address" value={s.legal_owner_address || ""} onChange={(e) => update({ legal_owner_address: e.target.value })} /></div>
-                <div className="md:col-span-2"><Label>Imposta di soggiorno (testo mostrato agli ospiti, vuoto se non prevista)</Label><Textarea rows={2} data-testid="s-legal-tourist-tax" placeholder="Es.: Imposta di soggiorno di € X a persona per notte, da pagare in loco. Esenti i minori di 10 anni." value={s.tourist_tax_note || ""} onChange={(e) => update({ tourist_tax_note: e.target.value })} /></div>
             </div>
 
             <div id="ospiti" className="scroll-mt-20 bg-white border border-lake-border rounded-sm p-5 sm:p-8 grid md:grid-cols-2 gap-5" data-testid="s-guest-info">
@@ -441,8 +405,8 @@ export default function AdminSettings() {
             </div>
 
             <a href="/admin/prezzi" className="admin-card flex items-center justify-between gap-3 bg-white border border-lake-border p-5 sm:p-6 hover:border-lake-blue transition-colors" data-testid="settings-prices-link">
-                <span><span className="block font-display text-xl text-lake-ink">Prezzi, acconto, tariffe stagionali e last minute</span>
-                    <span className="block text-sm text-lake-ink/60 mt-1">Si trovano nella pagina «Prezzi e offerte» del menu.</span></span>
+                <span><span className="block font-display text-xl text-lake-ink">Prenotazioni e prezzi</span>
+                    <span className="block text-sm text-lake-ink/60 mt-1">Come si prenota, disdetta, acconto, imposta di soggiorno, tariffe stagionali e last minute: tutto nella pagina «Prezzi e offerte» del menu.</span></span>
                 <span className="text-sm font-semibold text-lake-blue shrink-0">Apri →</span>
             </a>
 

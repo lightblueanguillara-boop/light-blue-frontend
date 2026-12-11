@@ -61,6 +61,7 @@ export default function Booking() {
     const [paymentChoice, setPaymentChoice] = useState("full");
     // Modi di pagamento in più, accesi dal proprietario in «Prezzi e offerte»
     const [payOpts, setPayOpts] = useState({ deposit: false, pct: 30, days: 10, property: false });
+    const [cancelDays, setCancelDays] = useState(10);
     
     const [form, setForm] = useState({
         guest_name: "",
@@ -88,6 +89,7 @@ export default function Booking() {
             setTouristTax(r.data.tourist_tax_note || "");
             setMode(r.data.booking_mode || "request");
             setHoldHours(r.data.request_hold_hours || 24);
+            setCancelDays(Number(r.data.free_cancellation_days) || 10);
             setPayOpts({ deposit: !!r.data.deposit_enabled, pct: Number(r.data.deposit_percent) || 0,
                          days: Number(r.data.balance_due_days) || 10, property: !!r.data.pay_at_property_enabled });
         }).catch(() => {});
@@ -291,7 +293,7 @@ export default function Booking() {
                                                 <p className="text-lg font-display text-lake-blue font-bold">{quote.last_minute_saving > 0 && <span className="text-sm text-lake-ink/40 line-through font-normal mr-1.5">€{quote.full_total}</span>}€{quote.refundable_total}</p>
                                             </div>
                                             <p className="text-sm text-lake-ink/70 mt-1">
-                                                Cancellazione gratuita fino a 10 giorni prima dell'arrivo
+                                                Cancellazione gratuita fino a {cancelDays} giorni prima dell'arrivo
                                             </p>
                                         </div>
                                     </div>
