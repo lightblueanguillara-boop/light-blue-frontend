@@ -327,6 +327,7 @@ export default function AdminSettings() {
         setSaving(true);
         try {
             const PRICE_FIELDS = ["default_price_per_night", "deposit_percent", "non_refundable_discount_percent", "seasonal_rates",
+                "deposit_enabled", "balance_due_days", "pay_at_property_enabled",
                 "last_minute_enabled", "last_minute_discount_percent", "last_minute_window_days", "last_minute_end_date", "last_minute_title", "last_minute_subtitle"];
             const body = Object.fromEntries(Object.entries(s).filter(([k]) => !PRICE_FIELDS.includes(k)));
             await api.put("/admin/settings", body); toast.success("Impostazioni salvate");
@@ -435,13 +436,12 @@ export default function AdminSettings() {
                 <div><Label>Parcheggio</Label><Input data-testid="s-parking" value={s.parking_info || ""} onChange={(e) => update({ parking_info: e.target.value })} /></div>
                 <div><Label>Wi-Fi (rete e password)</Label><Input data-testid="s-wifi" value={s.wifi_info || ""} onChange={(e) => update({ wifi_info: e.target.value })} /></div>
                 <div className="md:col-span-2"><Label>Istruzioni per il check-out</Label><Textarea rows={2} data-testid="s-checkout-instructions" placeholder="Es.: lascia le chiavi sul tavolo e chiudi la porta…" value={s.checkout_instructions || ""} onChange={(e) => update({ checkout_instructions: e.target.value })} /></div>
-                <div><Label>Modalità del saldo (se c'è un acconto)</Label><Input data-testid="s-balance" placeholder="Es.: in contanti all'arrivo" value={s.balance_payment_method || ""} onChange={(e) => update({ balance_payment_method: e.target.value })} /></div>
                 <div><Label>Link della tua scheda Google (facoltativo)</Label><Input type="url" data-testid="s-review" placeholder="https://g.page/r/…/review" value={s.review_url || ""} onChange={(e) => update({ review_url: e.target.value })} /><p className="text-xs text-lake-ink/55 mt-1">Dopo aver lasciato la recensione sul sito, l'ospite vede il pulsante «Lasciala anche su Google».</p></div>
                 <p className="md:col-span-2 text-xs text-lake-ink/55">Testi dei messaggi, orari degli invii automatici e firma si regolano in <a href="/admin/messages" className="underline">Messaggi automatici</a>.</p>
             </div>
 
             <a href="/admin/prezzi" className="admin-card flex items-center justify-between gap-3 bg-white border border-lake-border p-5 sm:p-6 hover:border-lake-blue transition-colors" data-testid="settings-prices-link">
-                <span><span className="block font-display text-xl text-lake-ink">Prezzi, tariffe stagionali e last minute</span>
+                <span><span className="block font-display text-xl text-lake-ink">Prezzi, acconto, tariffe stagionali e last minute</span>
                     <span className="block text-sm text-lake-ink/60 mt-1">Si trovano nella pagina «Prezzi e offerte» del menu.</span></span>
                 <span className="text-sm font-semibold text-lake-blue shrink-0">Apri →</span>
             </a>

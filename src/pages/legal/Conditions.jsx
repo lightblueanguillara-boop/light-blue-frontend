@@ -4,7 +4,7 @@ import LegalLayout, { Field, useVillaInfo } from "./LegalLayout";
 export default function Conditions() {
     const i = useVillaInfo() || {};
     return (
-        <LegalLayout title="Condizioni di prenotazione" updated="12-11-2026">
+        <LegalLayout title="Condizioni di prenotazione" updated="11-12-2026">
             <p>
                 Le presenti condizioni regolano le prenotazioni effettuate tramite questo sito per l'alloggio{" "}
                 <strong>{i.name || "Light Blue - Anguillara Sabazia"}</strong>, situato in <Field value={i.address} />,
@@ -25,8 +25,9 @@ export default function Conditions() {
                     costituisce una prenotazione e non comporta alcun addebito. Le date restano riservate per il tempo
                     indicato nella pagina di prenotazione{i.request_hold_hours ? ` (${i.request_hold_hours} ore)` : ""}. Se
                     il gestore accetta, ricevi via email un link di pagamento valido per il tempo indicato
-                    {i.payment_link_hours ? ` (${i.payment_link_hours} ore)` : ""}: la prenotazione è confermata solo a
-                    pagamento completato. Se la richiesta viene rifiutata o scade, le date tornano disponibili.
+                    {i.payment_link_hours ? ` (${i.payment_link_hours} ore)` : ""}: la prenotazione è confermata solo quando
+                    hai pagato l'importo richiesto dal link (l'intero importo o, se lo hai scelto, l'acconto). Se la
+                    richiesta viene rifiutata o scade, le date tornano disponibili.
                 </li>
                 <li>
                     <strong>Prenotazione immediata</strong>: quando il sito opera con pagamento immediato, la prenotazione
@@ -40,7 +41,26 @@ export default function Conditions() {
                 <li>
                     In entrambi i casi riceverai una email di conferma con il riepilogo del soggiorno.
                 </li>
-                <li>Il pagamento avviene con carta tramite Stripe. Il sito non conserva i dati della carta.</li>
+                {i.deposit_enabled && (
+                    <li>
+                        <strong>Acconto e saldo</strong>: con la Tariffa Rimborsabile, se mancano più di{" "}
+                        {i.balance_due_days || 10} giorni all'arrivo, puoi scegliere di pagare subito un acconto
+                        {i.deposit_percent ? ` del ${i.deposit_percent}%` : ""} del prezzo totale. Il saldo va pagato online
+                        entro {i.balance_due_days || 10} giorni prima dell'arrivo, con un link personale che ti inviamo via
+                        email. Se il saldo non viene pagato entro la scadenza, il gestore può cancellare la prenotazione
+                        applicando le condizioni di cancellazione della tariffa (punto 3) come se la disdetta fosse arrivata
+                        in quel momento.
+                    </li>
+                )}
+                {i.pay_at_property_enabled && i.booking_mode !== "instant" && (
+                    <li>
+                        <strong>Pagamento in struttura</strong>: con la Tariffa Rimborsabile puoi scegliere di pagare
+                        l'intero importo all'arrivo, in struttura. In questo caso la prenotazione è confermata quando il
+                        gestore accetta la richiesta, senza alcun pagamento online. Se non puoi più venire, avvisa il
+                        gestore almeno 10 giorni prima dell'arrivo.
+                    </li>
+                )}
+                <li>I pagamenti online avvengono con carta tramite Stripe. Il sito non conserva i dati della carta.</li>
             </ul>
 
             <h2>3. Tariffe e cancellazione</h2>

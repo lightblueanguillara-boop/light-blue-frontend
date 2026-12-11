@@ -42,3 +42,11 @@ export function toIsoDate(d) {
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${day}`;
 }
+
+/** Data per esteso, per le frasi: «9 febbraio 2027» (accetta Date o AAAA-MM-GG). */
+export function fmtItLong(input) {
+    if (!input) return '';
+    const d = typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input) ? new Date(`${input}T12:00:00`) : new Date(input);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+}

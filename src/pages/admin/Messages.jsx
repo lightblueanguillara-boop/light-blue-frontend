@@ -23,6 +23,8 @@ const VAR_LABELS = {
     link_sito: "link del sito", link_pannello: "link al pannello", firma: "firma", scadenza_pagamento: "scadenza pagamento",
     link_pagamento: "link di pagamento", motivo: "motivo del rifiuto", nota_rimborso: "frase sul rimborso", messaggio: "messaggio dell'ospite",
     link_prenota: "link per prenotare",
+    acconto: "acconto", scadenza_saldo: "scadenza del saldo", nota_saldo: "frase sul link del saldo", link_saldo: "link per pagare il saldo",
+    scelta_pagamento: "come ha scelto di pagare", dopo_accettazione: "cosa succede se accetti", importo_pagato: "importo appena pagato",
 };
 const BUTTON_LINKS = [["", "Nessun pulsante"], ["link_prenota", "Pagina di prenotazione"], ["link_sito", "Home del sito"]];
 
@@ -280,7 +282,8 @@ function TemplatesTab() {
 // ------------------------------------------------------------------ scheda «Invii automatici»
 const AUTO = [
     { k: "istruzioni_arrivo", t: "Istruzioni per l'arrivo", d: "Email + WhatsApp all'ospite", days: [0, 14], daysLabel: "giorni prima dell'arrivo" },
-    { k: "promemoria_saldo", t: "Promemoria del saldo", d: "Solo per chi ha pagato un acconto", days: [1, 30], daysLabel: "giorni prima dell'arrivo" },
+    { k: "saldo_richiesto", t: "Link per il saldo", d: "Email + WhatsApp a chi ha pagato l'acconto online, 3 giorni prima della scadenza del saldo (la scadenza si imposta in Prezzi e offerte)" },
+    { k: "promemoria_saldo", t: "Promemoria del saldo", d: "Il giorno dopo la scadenza, se il saldo non è arrivato (avvisa anche te). Per un acconto segnato a mano: 3 giorni prima della scadenza" },
     { k: "promemoria_checkout", t: "Promemoria check-out", d: "WhatsApp la sera prima della partenza" },
     { k: "grazie_recensione", t: "Grazie e recensione", d: "Email + WhatsApp il giorno dopo la partenza" },
     { k: "whatsapp_da_inviare", t: "Avviso a te: WhatsApp da inviare", d: "Notifica sul telefono se restano messaggi in coda" },
@@ -292,7 +295,8 @@ function AutoTab() {
     useEffect(() => { api.get("/admin/settings").then((r) => setS(r.data)); }, []);
     if (!s) return <p className="text-lake-ink/50 italic">Caricamento…</p>;
     const rem = s.reminders || {};
-    const setRem = (k, patch) => setS({ ...s, reminders: { ...rem, [k]: { ...rem[k], ...patch } } });
+    // un invio nuovo (mai salvato) parte con i valori di base: acceso, alle 10:00
+    const setRem = (k, patch) => setS({ ...s, reminders: { ...rem, [k]: { enabled: true, time: "10:00", ...rem[k], ...patch } } });
     const save = async () => {
         setSaving(true);
         try {
@@ -310,7 +314,7 @@ function AutoTab() {
                 <p className="font-display text-xl text-lake-ink flex items-center gap-2"><Clock className="w-5 h-5 text-lake-blue" strokeWidth={1.5} /> Invii automatici<InfoTip label="Come funzionano giorni e orari">Esempio: «Istruzioni per l'arrivo, 2 giorni prima dell'arrivo, alle ore 10:00» vuol dire che l'ospite che arriva sabato riceve le istruzioni giovedì alle 10. Ogni messaggio parte una volta sola; se sposti le date ripartono per le date nuove. L'interruttore spegne quel messaggio.</InfoTip></p>
                 <p className="text-sm text-lake-ink/65">Ogni messaggio parte una volta sola. Se sposti una prenotazione, ripartono per le date nuove. I testi si cambiano nella scheda «Testi».</p>
                 {AUTO.map((a) => {
-                    const c = rem[a.k] || {};
+                    const c = rem[a.k] || { enabled: true, time: "10:00" };
                     return (
                         <div key={a.k} className="border border-lake-border rounded-sm p-4 space-y-3" data-testid={`auto-${a.k}`}>
                             <div className="flex items-start justify-between gap-3">

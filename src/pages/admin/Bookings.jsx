@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Calendar as CalendarIcon, List, Plus, Pencil, Search, Info, CreditCard, Hash, Users, Phone, Mail, FileText, Archive, Trash2, AlertCircle, Inbox, Check, XCircle, MessageCircle, Clock, RotateCcw } from "lucide-react";
+import { Calendar as CalendarIcon, List, Plus, Pencil, Search, Info, CreditCard, Hash, Users, Phone, Mail, FileText, Archive, Trash2, AlertCircle, Inbox, Check, XCircle, MessageCircle, Clock, RotateCcw, Send, Wallet } from "lucide-react";
 import { api } from "../../lib/api";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/table";
 import { Badge } from "../../components/ui/badge";
@@ -11,11 +11,12 @@ import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Button } from "../../components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
-import { fmtItDate, fmtItDateTime } from "../../lib/date";
+import { fmtItDate, fmtItDateTime, fmtItLong } from "../../lib/date";
 import { useRequestActions } from "../../components/admin/RequestActions";
 import BookingEmails from "../../components/admin/BookingEmails";
 import AskReview, { canAskReview } from "../../components/admin/AskReview";
 import EmailComposer from "../../components/admin/EmailComposer";
+import { balanceDue, balanceOverdue, paidSoFar, planText } from "../../lib/payPlan";
 
 const statusColors = {
     pending: "bg-amber-100 text-amber-700",
@@ -53,6 +54,9 @@ const amountPaid = (b) => Number(b?.amount_paid ?? (b?.payment_choice === "depos
 /** Rimborso parziale: restituita solo una parte di quanto pagato. */
 const partialRefund = (b) => Number(b?.refund_amount) > 0 && Number(b.refund_amount) < amountPaid(b) - 0.005;
 const paymentLabel = (b) => {
+    if (b?.payment_status === "unpaid" && b?.payment_choice === "property") return "Paga in struttura";
+    if (b?.payment_status === "unpaid" && b?.payment_choice === "deposit" && ["request", "awaiting_payment"].includes(b?.status)) return "Sceglie l'acconto";
+    if (balanceOverdue(b) && !(Number(b?.refund_amount) > 0)) return "Saldo scaduto";
     if (b?.payment_status === "refunded" && partialRefund(b)) return "Rimborso parziale";
     if (PAID.includes(b?.payment_status) && Number(b?.refund_amount) > 0) return `${paymentLabels[b.payment_status]} · rimborso parziale`;
     return paymentLabels[b?.payment_status] || b?.payment_status;
@@ -211,10 +215,41 @@ export default function AdminBookings() {
 
     const update = async (id, patch) => {
         try {
-            await api.patch(`/admin/bookings/${id}`, patch);
+            const r = await api.patch(`/admin/bookings/${id}`, patch);
             toast.success("Aggiornato");
             load();
-        } catch { toast.error("Errore durante l'aggiornamento"); }
+            return r.data;
+        } catch (e) {
+            const d = e?.response?.data?.detail;
+            toast.error(typeof d === "string" ? d : "Errore durante l'aggiornamento");
+            return null;
+        }
+    };
+
+    // Saldo: «Segna come pagata» (contanti, bonifico, in struttura) e «Manda link del saldo»
+    const [markPaidAsk, setMarkPaidAsk] = useState(false);
+    const [sendingLink, setSendingLink] = useState(false);
+    const markPaid = async (b) => {
+        const updated = await update(b.id, { payment_status: "fully_paid" });
+        if (updated) setSelectedBooking(updated);
+        setMarkPaidAsk(false);
+    };
+    const sendBalanceLink = async (b) => {
+        setSendingLink(true);
+        try {
+            const r = await api.post(`/admin/bookings/${b.id}/balance-link`);
+            load();
+            if (r.data.whatsapp_id) {
+                toast.success(`Link del saldo inviato: ${r.data.email_sent ? "email inviata" : "email NON inviata"}. Ora manda il WhatsApp.`);
+                window.dispatchEvent(new Event("wa-count-changed"));
+                navigate(`/admin/whatsapp?highlight=${r.data.whatsapp_id}`);
+            } else {
+                r.data.email_sent ? toast.success("Link del saldo inviato all'ospite per email.") : toast.warning("Email NON inviata (vedi Registro email).");
+            }
+        } catch (e) {
+            const d = e?.response?.data?.detail;
+            toast.error(typeof d === "string" ? d : "Link non inviato");
+        } finally { setSendingLink(false); }
     };
 
     const askCancel = (b) => {
@@ -342,6 +377,7 @@ export default function AdminBookings() {
     };
 
     const openDetail = (b) => {
+        setMarkPaidAsk(false);
         setSelectedBooking(b);
         setDetailOpen(true);
     };
@@ -353,7 +389,7 @@ export default function AdminBookings() {
         </Badge>
     );
     const PaymentBadge = ({ b }) => (
-        <Badge className={`${paymentColors[b.payment_status] || ""} border-none text-[10px] uppercase font-bold whitespace-nowrap`}>
+        <Badge className={`${balanceOverdue(b) ? "bg-rose-100 text-rose-700" : b.payment_choice === "property" && b.payment_status === "unpaid" ? "bg-sky-100 text-sky-700" : paymentColors[b.payment_status] || ""} border-none text-[10px] uppercase font-bold whitespace-nowrap`}>
             {paymentLabel(b)}
         </Badge>
     );
@@ -808,6 +844,46 @@ export default function AdminBookings() {
                                     <p className="text-[11px] text-slate-500 font-semibold">{paymentLabel(selectedBooking)}</p>
                                 </div>
                             </div>
+                            {(selectedBooking.source === "website" || selectedBooking.source === "manual") && selectedBooking.total_price > 0 && (
+                                <div className={`p-3 rounded-sm border text-sm space-y-1 ${balanceOverdue(selectedBooking) ? "bg-rose-50 border-rose-200 text-rose-900" : "bg-slate-50 border-slate-200 text-lake-ink"}`} data-testid="booking-payment-plan">
+                                    <p className="flex items-center gap-1.5 font-semibold"><Wallet className="w-4 h-4 text-lake-blue" /> {planText(selectedBooking)}</p>
+                                    {["deposit_paid", "fully_paid"].includes(selectedBooking.payment_status) && (
+                                        <p>Pagato finora: <strong>{euro(paidSoFar(selectedBooking))}</strong>
+                                            {balanceDue(selectedBooking) > 0 && <> · da saldare <strong>{euro(balanceDue(selectedBooking))}</strong></>}
+                                            {selectedBooking.balance_due_date && balanceDue(selectedBooking) > 0 && <> entro il <strong>{fmtItLong(selectedBooking.balance_due_date)}</strong></>}</p>
+                                    )}
+                                    {selectedBooking.status === "confirmed" && selectedBooking.payment_status === "unpaid" && selectedBooking.payment_choice === "property" && (
+                                        <p>Da incassare all'arrivo: <strong>{euro(selectedBooking.total_price)}</strong>.</p>
+                                    )}
+                                    {balanceOverdue(selectedBooking) && (
+                                        <p className="font-semibold">Il saldo è scaduto e non è ancora arrivato: puoi rimandare il link, segnarlo come pagato se ti ha pagato in altro modo, oppure cancellare. Decidi tu: niente si cancella da solo.</p>
+                                    )}
+                                    {selectedBooking.reminders?.saldo_richiesto && selectedBooking.payment_status === "deposit_paid" && (
+                                        <p className="text-xs text-lake-ink/60">Link del saldo mandato il {fmtItDateTime(selectedBooking.reminders.saldo_richiesto)}.</p>
+                                    )}
+                                    {(selectedBooking.extra_payments || []).map((x, i) => (
+                                        <p key={i} className="text-rose-800 font-semibold">Attenzione: il {fmtItDateTime(x.at)} è arrivato un saldo di {euro(x.amount)} quando la prenotazione era già cancellata o saldata. Controlla: potrebbe servire un rimborso dalla Dashboard di Stripe.</p>
+                                    ))}
+                                    {selectedBooking.status === "confirmed" && (selectedBooking.payment_status === "deposit_paid" || (selectedBooking.payment_status === "unpaid" && selectedBooking.payment_choice === "property")) && (
+                                        <div className="flex flex-wrap gap-2 pt-2">
+                                            {selectedBooking.payment_status === "deposit_paid" && (
+                                                <Button size="sm" onClick={() => sendBalanceLink(selectedBooking)} disabled={sendingLink} className="bg-lake-blue hover:bg-lake-blue-dark text-white" data-testid="detail-balance-link">
+                                                    <Send className="w-3.5 h-3.5 mr-1.5" /> {sendingLink ? "Invio..." : selectedBooking.reminders?.saldo_richiesto ? "Rimanda link del saldo" : "Manda link del saldo"}
+                                                </Button>
+                                            )}
+                                            {!markPaidAsk ? (
+                                                <Button size="sm" variant="outline" onClick={() => setMarkPaidAsk(true)} data-testid="detail-mark-paid"><Check className="w-3.5 h-3.5 mr-1.5" /> Segna come pagata</Button>
+                                            ) : (
+                                                <span className="flex flex-wrap items-center gap-2 text-xs">
+                                                    <span>L'ospite ti ha pagato {euro(balanceDue(selectedBooking))} (contanti, bonifico...)?</span>
+                                                    <Button size="sm" onClick={() => markPaid(selectedBooking)} className="bg-emerald-600 hover:bg-emerald-700 text-white" data-testid="detail-mark-paid-confirm">Sì, segna come pagata</Button>
+                                                    <Button size="sm" variant="ghost" onClick={() => setMarkPaidAsk(false)}>No</Button>
+                                                </span>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                             {selectedBooking.paid_while_closed && !selectedBooking.refund_at && (
                                 <div className="bg-rose-50 p-3 rounded-sm border border-rose-200 flex gap-2" data-testid="paid-while-closed">
                                     <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -873,7 +949,7 @@ export default function AdminBookings() {
                             </div>
                         </div>
                     )}
-                    <DialogFooter className="flex-col sm:flex-row gap-2 sm:gap-2">
+                    <DialogFooter className="flex-col sm:flex-row sm:flex-wrap sm:justify-end gap-2 sm:gap-2">
                         {selectedBooking?.status === "request" && (
                             <>
                                 <Button onClick={() => { setDetailOpen(false); requestActions.askApprove(selectedBooking); }} className="bg-emerald-600 hover:bg-emerald-700" data-testid="detail-approve"><Check className="w-4 h-4 mr-1.5" /> Accetta</Button>

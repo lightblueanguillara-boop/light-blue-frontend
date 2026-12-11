@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Plus, Trash2, Sparkles, Euro, CalendarRange, Search } from "lucide-react";
+import { Plus, Trash2, Sparkles, Euro, CalendarRange, Search, CreditCard } from "lucide-react";
 import { api } from "../../lib/api";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
@@ -10,6 +10,7 @@ import InfoTip from "../../components/admin/InfoTip";
 
 // campi di questa pagina: si salvano solo questi (il resto resta in Impostazioni)
 const FIELDS = ["default_price_per_night", "deposit_percent", "non_refundable_discount_percent", "seasonal_rates",
+    "deposit_enabled", "balance_due_days", "pay_at_property_enabled",
     "last_minute_enabled", "last_minute_discount_percent", "last_minute_window_days", "last_minute_end_date",
     "last_minute_title", "last_minute_subtitle"];
 const PRIORITY = [[1, "Normale"], [2, "Alta"], [3, "Massima"]];
@@ -72,6 +73,63 @@ function RateRow({ r, i, onChange, onRemove }) {
     );
 }
 
+/** Come pagano gli ospiti: acconto online + saldo, pagamento in struttura. Entrambi spenti di base. */
+function PaymentOptions({ s, update }) {
+    const pct = Number(s.deposit_percent) || 0;
+    const days = Number(s.balance_due_days) || 10;
+    const example = 360;
+    const dep = Math.round(example * pct) / 100;
+    const instant = s.booking_mode === "instant";
+    const toggleRow = (key, label, testid) => (
+        <div className="flex items-center gap-3">
+            <Switch data-testid={testid} checked={!!s[key]} onCheckedChange={(v) => update({ [key]: v })} />
+            <span className="text-sm font-semibold text-lake-ink">{label}</span>
+        </div>
+    );
+    return (
+        <Card icon={CreditCard} title="Come pagano gli ospiti" testid="prices-payments">
+            <p className="text-sm text-lake-ink/70 leading-relaxed">
+                Di base l'ospite paga <strong>tutto online</strong>, con la carta, quando accetti la sua richiesta.
+                Qui puoi aggiungere altri due modi: se li accendi, l'ospite sceglie quello che preferisce quando prenota.
+                Valgono solo per la <strong>tariffa rimborsabile</strong>: la non rimborsabile si paga sempre tutta subito.
+            </p>
+
+            <div className="rounded-2xl border border-lake-border p-4 space-y-4" data-testid="payments-deposit">
+                {toggleRow("deposit_enabled", s.deposit_enabled ? "Acconto online: attivo" : "Acconto online: spento", "s-deposit-enabled")}
+                <div className={`grid sm:grid-cols-2 gap-4 ${s.deposit_enabled ? "" : "opacity-50"}`}>
+                    <div><Label className="inline-flex items-center">Acconto (%)<InfoTip label="Come funziona l'acconto">Per confermare la prenotazione l'ospite paga online questa percentuale del totale. Il resto (il saldo) lo paga online più tardi, con un link personale che gli mandiamo noi.</InfoTip></Label>
+                        <Input data-testid="s-deposit" type="number" min="1" max="99" disabled={!s.deposit_enabled} value={s.deposit_percent} onChange={(e) => update({ deposit_percent: parseFloat(e.target.value || 0) })} /></div>
+                    <div><Label className="inline-flex items-center">Saldo entro quanti giorni prima dell'arrivo<InfoTip label="Quanti giorni scegliere">Ti consigliamo 10, come la disdetta gratuita della tariffa rimborsabile: così l'ospite paga il saldo proprio quando i soldi diventano non rimborsabili, e non devi restituirgli il saldo se disdice in tempo. Chi prenota quando mancano meno giorni di questi paga tutto subito. Vale per le prenotazioni nuove: quelle già fatte tengono la loro scadenza.</InfoTip></Label>
+                        <Input data-testid="s-balance-days" type="number" min="1" max="60" disabled={!s.deposit_enabled} value={s.balance_due_days ?? 10} onChange={(e) => update({ balance_due_days: parseInt(e.target.value || 0, 10) })} /></div>
+                </div>
+                {s.deposit_enabled && pct > 0 && pct < 100 && (
+                    <div className="text-xs text-lake-ink/70 rounded-xl bg-lake-cream p-3 space-y-1" data-testid="deposit-example">
+                        <p><strong>Esempio</strong> con un soggiorno da {euro(example)}:</p>
+                        <p>1. per confermare l'ospite paga l'acconto di <strong>{euro(dep)}</strong>;</p>
+                        <p>2. {days + 3} giorni prima dell'arrivo riceve in automatico email e WhatsApp con il link per il saldo di <strong>{euro(example - dep)}</strong>;</p>
+                        <p>3. il saldo va pagato entro {days} giorni prima dell'arrivo. Se non arriva, l'ospite riceve un promemoria e tu un avviso: decidi tu cosa fare, niente si cancella da solo.</p>
+                        <p className="text-lake-ink/55">Chi prenota quando mancano {days} giorni o meno all'arrivo paga tutto subito.</p>
+                    </div>
+                )}
+            </div>
+
+            <div className="rounded-2xl border border-lake-border p-4 space-y-3" data-testid="payments-property">
+                {toggleRow("pay_at_property_enabled", s.pay_at_property_enabled ? "Pagamento in struttura: attivo" : "Pagamento in struttura: spento", "s-property-enabled")}
+                <p className="text-xs text-lake-ink/70 leading-relaxed">
+                    L'ospite può scegliere di pagare tutto all'arrivo. Quando accetti la sua richiesta la prenotazione è subito confermata,
+                    senza nessun pagamento online. Quando ti paga, apri la prenotazione e premi «Segna come pagata».
+                </p>
+                <p className="text-xs text-amber-800 bg-amber-50 rounded-xl p-3">
+                    Attenzione: se l'ospite non si presenta non incassi nulla e le date sono rimaste bloccate.
+                </p>
+                {instant && s.pay_at_property_enabled && (
+                    <p className="text-xs text-rose-700">Il sito ora è in modalità «pagamento immediato»: il pagamento in struttura compare solo con le prenotazioni su richiesta (Impostazioni → Prenotazioni).</p>
+                )}
+            </div>
+        </Card>
+    );
+}
+
 export default function AdminPrices() {
     const [s, setS] = useState(null);
     const [saving, setSaving] = useState(false);
@@ -129,15 +187,15 @@ export default function AdminPrices() {
             </div>
 
             <Card icon={Euro} title="Prezzo base e regole" testid="prices-base">
-                <div className="grid sm:grid-cols-3 gap-4">
+                <div className="grid sm:grid-cols-2 gap-4">
                     <div><Label className="inline-flex items-center">Prezzo base a notte (€)<InfoTip label="Cos'è il prezzo base">Vale solo nei giorni che non hanno una tariffa stagionale e a cui non hai dato un prezzo a mano nel Calendario. Se c'è un prezzo nel Calendario vince quello, poi la tariffa stagionale, infine il prezzo base.</InfoTip></Label><Input data-testid="s-price" type="number" min="1" value={s.default_price_per_night} onChange={(e) => update({ default_price_per_night: parseFloat(e.target.value || 0) })} />
                         <p className="text-xs text-lake-ink/55 mt-1">Vale nei giorni senza tariffa stagionale.</p></div>
-                    <div><Label className="inline-flex items-center">Acconto (%)<InfoTip label="Come funziona l'acconto">Se l'ospite sceglie di pagare un acconto, al momento della prenotazione paga questa percentuale del totale. Esempio: 30% di €300 = €90 subito. Il resto lo salda come scritto in Impostazioni → «Modalità del saldo»; qualche giorno prima dell'arrivo riceve un promemoria.</InfoTip></Label><Input data-testid="s-deposit" type="number" min="0" max="100" value={s.deposit_percent} onChange={(e) => update({ deposit_percent: parseFloat(e.target.value || 0) })} />
-                        <p className="text-xs text-lake-ink/55 mt-1">Quanto paga l'ospite subito, se sceglie l'acconto.</p></div>
                     <div><Label className="inline-flex items-center">Sconto tariffa non rimborsabile (%)<InfoTip label="Come funziona la tariffa non rimborsabile">Chi sceglie la tariffa non rimborsabile paga meno, ma se cancella non riceve nessun rimborso. Si somma al last minute: prima si toglie lo sconto last minute, poi questo. Esempio: notte €100, last minute 15% → €85, non rimborsabile 5% → €80,75.</InfoTip></Label><Input data-testid="s-non-refundable-discount" type="number" min="0" max="90" step="0.5" value={s.non_refundable_discount_percent ?? 5} onChange={(e) => update({ non_refundable_discount_percent: parseFloat(e.target.value || 0) })} />
                         <p className="text-xs text-lake-ink/55 mt-1">Es. 5%: una notte a €100 diventa €95 per chi rinuncia al rimborso.</p></div>
                 </div>
             </Card>
+
+            <PaymentOptions s={s} update={update} />
 
             <Card icon={CalendarRange} title="Tariffe stagionali" testid="prices-seasonal">
                 <p className="text-sm text-lake-ink/65">Periodi con un prezzo diverso dal base, per esempio l'estate o le feste. «Ogni anno» si ripete da solo;

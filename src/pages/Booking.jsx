@@ -12,9 +12,32 @@ import { Checkbox } from "../components/ui/checkbox";
 import { Label } from "../components/ui/label";
 import { CheckCircle2 } from "lucide-react";
 import { api } from "../lib/api";
-import { fmtItDate, toIsoDate } from "../lib/date";
+import { fmtItDate, fmtItLong, toIsoDate } from "../lib/date";
 
 const fmt = toIsoDate;
+const eur = (v) => `€${Number(v || 0).toLocaleString("it-IT", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+/** Una scelta a pallino (tariffa o modo di pagamento). */
+function Choice({ selected, onClick, title, right, text, testid }) {
+    return (
+        <div onClick={onClick} data-testid={testid}
+             className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${selected ? "border-lake-blue bg-lake-blue/5" : "border-lake-border bg-white hover:border-lake-border/70"}`}>
+            <div className="flex items-start gap-3">
+                <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${selected ? "border-lake-blue bg-lake-blue" : "border-lake-border bg-white"}`}>
+                    {selected && <div className="w-2 h-2 bg-white rounded-full"></div>}
+                </div>
+                <div className="flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                        <p className="font-bold text-lake-ink">{title}</p>
+                        {right}
+                    </div>
+                    <p className="text-sm text-lake-ink/70 mt-1">{text}</p>
+                </div>
+            </div>
+        </div>
+    );
+}
 
 export default function Booking() {
     const [searchParams] = useSearchParams();
@@ -35,7 +58,9 @@ export default function Booking() {
     const isRequest = mode !== "instant";
     const [quote, setQuote] = useState(null);
     const [isRefundable, setIsRefundable] = useState(true);
-    const [paymentChoice] = useState("full");
+    const [paymentChoice, setPaymentChoice] = useState("full");
+    // Modi di pagamento in più, accesi dal proprietario in «Prezzi e offerte»
+    const [payOpts, setPayOpts] = useState({ deposit: false, pct: 30, days: 10, property: false });
     
     const [form, setForm] = useState({
         guest_name: "",
@@ -63,6 +88,8 @@ export default function Booking() {
             setTouristTax(r.data.tourist_tax_note || "");
             setMode(r.data.booking_mode || "request");
             setHoldHours(r.data.request_hold_hours || 24);
+            setPayOpts({ deposit: !!r.data.deposit_enabled, pct: Number(r.data.deposit_percent) || 0,
+                         days: Number(r.data.balance_due_days) || 10, property: !!r.data.pay_at_property_enabled });
         }).catch(() => {});
     }, []);
 
@@ -83,6 +110,16 @@ export default function Booking() {
         }
     }, [range]);
 
+    // Stesse regole del server: acconto e «in struttura» solo con la tariffa rimborsabile; acconto solo se il
+    // saldo scade dopo oggi; «in struttura» solo con le prenotazioni su richiesta.
+    const balanceDue = range?.from ? addDays(range.from, -payOpts.days) : null;
+    const depositOk = payOpts.deposit && isRefundable && payOpts.pct > 0 && payOpts.pct < 100
+        && balanceDue && fmt(balanceDue) > fmt(new Date());
+    const propertyOk = payOpts.property && isRefundable && isRequest;
+    const choiceOk = paymentChoice === "full" || (paymentChoice === "deposit" && depositOk) || (paymentChoice === "property" && propertyOk);
+    useEffect(() => { if (!choiceOk) setPaymentChoice("full"); }, [choiceOk]);
+    const choice = choiceOk ? paymentChoice : "full";
+
     const canSubmit = quote?.available && acceptTerms && form.guest_name && form.guest_email && range?.from && range?.to
         && (!isRequest || form.guest_phone.trim().length >= 6);
 
@@ -96,11 +133,11 @@ export default function Booking() {
                     ...form,
                     check_in: fmt(range.from),
                     check_out: fmt(range.to),
-                    payment_choice: "full",
+                    payment_choice: choice,
                     is_refundable: isRefundable,
                     accept_terms: acceptTerms,
                 });
-                setRequestSent({ ...r.data, from: range.from, to: range.to });
+                setRequestSent({ ...r.data, from: range.from, to: range.to, choice });
                 window.scrollTo({ top: 0, behavior: "smooth" });
                 return;
             }
@@ -108,7 +145,7 @@ export default function Booking() {
                 ...form,
                 check_in: fmt(range.from),
                 check_out: fmt(range.to),
-                payment_choice: "full",
+                payment_choice: choice,
                 is_refundable: isRefundable,
                 accept_terms: acceptTerms,
                 origin_url: window.location.origin,
@@ -126,6 +163,10 @@ export default function Booking() {
     
     // Calcola il prezzo visualizzato in base alla scelta
     const displayPrice = quote ? (isRefundable ? quote.refundable_total : quote.non_refundable_total) : 0;
+    const depositAmount = Math.round(displayPrice * payOpts.pct) / 100;
+    const balanceAmount = Math.round((displayPrice - depositAmount) * 100) / 100;
+    const payNow = choice === "deposit" ? depositAmount : displayPrice;
+    const showPayChoice = quote && (depositOk || propertyOk);
 
     return (
         <div className="site-page bg-lake-cream min-h-screen w-full overflow-x-hidden">
@@ -156,6 +197,13 @@ export default function Booking() {
                     <p className="text-lake-ink/75">
                         Ti risponderemo entro {requestSent.hold_hours} ore all'indirizzo <strong>{form.guest_email}</strong>
                         {form.contact_whatsapp ? " o su WhatsApp" : ""}. Nel frattempo le date restano riservate per te e non ti è stato addebitato nulla.
+                    </p>
+                    <p className="text-lake-ink/75" data-testid="request-sent-payment">
+                        {requestSent.choice === "property"
+                            ? "Se accettiamo la richiesta la prenotazione è subito confermata: pagherai tutto all'arrivo, in struttura."
+                            : requestSent.choice === "deposit"
+                                ? <>Se accettiamo la richiesta riceverai un link per pagare l'acconto di <strong>{eur(requestSent.amount_now)}</strong>. Il saldo lo paghi online entro il <strong>{fmtItLong(requestSent.balance_due_date)}</strong>, con un link che ti mandiamo noi.</>
+                                : "Se accettiamo la richiesta riceverai un link per pagare in modo sicuro e confermare."}
                     </p>
                     <Link to="/" className="mt-4 inline-block px-6 py-3 rounded-full bg-lake-blue text-white text-sm font-semibold">Torna alla home</Link>
                 </div>
@@ -285,6 +333,27 @@ export default function Booking() {
                         </div>
                     )}
 
+                    {showPayChoice && (
+                        <div className="border-t border-lake-border pt-6 space-y-4" data-testid="pay-choice">
+                            <p className="overline text-[10px] md:text-xs text-lake-ink/60">Come vuoi pagare?</p>
+                            <div className="space-y-3">
+                                <Choice selected={choice === "full"} onClick={() => setPaymentChoice("full")} testid="pay-full"
+                                        title={isRequest ? "Tutto online" : "Tutto subito"} right={<p className="font-display text-lake-blue font-bold">{eur(displayPrice)}</p>}
+                                        text={isRequest ? "Paghi con la carta quando accettiamo la richiesta." : "Paghi tutto adesso con la carta."} />
+                                {depositOk && (
+                                    <Choice selected={choice === "deposit"} onClick={() => setPaymentChoice("deposit")} testid="pay-deposit"
+                                            title={`Acconto ${payOpts.pct}%`} right={<p className="font-display text-lake-blue font-bold">{eur(depositAmount)}</p>}
+                                            text={`${isRequest ? "Paghi l'acconto con la carta quando accettiamo la richiesta" : "Paghi adesso l'acconto con la carta"}; il saldo di ${eur(balanceAmount)} lo paghi online entro il ${fmtItLong(balanceDue)}, con un link che ti mandiamo noi.`} />
+                                )}
+                                {propertyOk && (
+                                    <Choice selected={choice === "property"} onClick={() => setPaymentChoice("property")} testid="pay-property"
+                                            title="In struttura" right={<p className="font-display text-lake-blue font-bold">{eur(displayPrice)}</p>}
+                                            text="Nessun pagamento online: paghi tutto all'arrivo." />
+                                )}
+                            </div>
+                        </div>
+                    )}
+
                     <div className="border-t border-lake-border pt-6 space-y-4">
                         <p className="overline text-[10px] md:text-xs text-lake-ink/60">Riepilogo Soggiorno</p>
                         {range?.from && range?.to ? (
@@ -303,6 +372,15 @@ export default function Booking() {
                                             <span className="text-lake-ink font-bold">{isRequest ? "Totale soggiorno:" : "Totale da pagare:"}</span>
                                             <span className="text-xl font-display text-lake-blue">€{displayPrice}</span>
                                         </div>
+                                        {choice === "deposit" && (
+                                            <div className="text-xs text-lake-ink/70 pt-1 space-y-0.5" data-testid="summary-deposit">
+                                                <div className="flex justify-between"><span>{isRequest ? "Acconto, quando accettiamo:" : "Acconto, adesso:"}</span><span className="font-bold">{eur(depositAmount)}</span></div>
+                                                <div className="flex justify-between"><span>Saldo, entro il {fmtItLong(balanceDue)}:</span><span className="font-bold">{eur(balanceAmount)}</span></div>
+                                            </div>
+                                        )}
+                                        {choice === "property" && (
+                                            <p className="text-xs text-lake-ink/70 pt-1" data-testid="summary-property">Da pagare all'arrivo, in struttura.</p>
+                                        )}
                                         {!quote.available && <p className="text-red-600 text-xs mt-2 font-bold italic">Date non disponibili.</p>}
                                         {touristTax && <p className="text-[11px] text-lake-ink/60 mt-2">{touristTax}</p>}
                                     </div>
@@ -337,14 +415,16 @@ export default function Booking() {
                         <button type="submit" disabled={!canSubmit || submitting} data-testid="book-submit" className="w-full py-4 rounded-2xl bg-lake-blue text-white text-[15px] font-semibold hover:bg-lake-blue-dark transition-colors disabled:opacity-50 disabled:shadow-none">
                             {isRequest
                                 ? (submitting ? "Invio in corso..." : "Invia richiesta di prenotazione")
-                                : (submitting ? "Reindirizzamento..." : `Conferma e Paga · €${displayPrice || ""}`)}
+                                : (submitting ? "Reindirizzamento..." : `Conferma e Paga · ${eur(payNow)}`)}
                         </button>
                         
                         <div className="flex flex-col items-center gap-2">
                             {isRequest ? (
                                 <p className="text-[11px] text-lake-ink/60 leading-snug text-center">
-                                    Nessun addebito ora. Le date restano riservate per te per {holdHours} ore: se la richiesta viene
-                                    accettata riceverai via email un link per pagare in modo sicuro con Stripe e confermare.
+                                    {choice === "property"
+                                        ? <>Nessun addebito. Le date restano riservate per te per {holdHours} ore: se la richiesta viene accettata la prenotazione è confermata e paghi all'arrivo.</>
+                                        : <>Nessun addebito ora. Le date restano riservate per te per {holdHours} ore: se la richiesta viene
+                                            accettata riceverai via email un link per pagare {choice === "deposit" ? "l'acconto " : ""}in modo sicuro con Stripe e confermare.</>}
                                 </p>
                             ) : (
                                 <p className="text-[10px] text-lake-ink/50 leading-tight text-center uppercase tracking-tighter">

@@ -7,9 +7,10 @@ import { emailStatus, TONE_CLASS } from "../../lib/whatsapp";
 const TITLES = {
     richiesta_ricevuta: "Richiesta ricevuta", richiesta_accettata: "Richiesta accettata", richiesta_rifiutata: "Richiesta non accettata",
     richiesta_scaduta: "Richiesta scaduta", pagamento_scaduto: "Pagamento non completato", prenotazione_confermata: "Conferma",
-    prenotazione_modificata: "Modifica", prenotazione_cancellata: "Cancellazione", promemoria_saldo: "Promemoria saldo",
+    prenotazione_modificata: "Modifica", prenotazione_cancellata: "Cancellazione", promemoria_saldo: "Promemoria saldo", saldo_richiesto: "Link del saldo", saldo_ricevuto: "Saldo ricevuto",
     istruzioni_arrivo: "Istruzioni per l'arrivo", grazie_recensione: "Grazie e recensione",
     gestore_nuova_richiesta: "Avviso a te: nuova richiesta", gestore_pagamento_ricevuto: "Avviso a te: pagamento",
+    gestore_saldo_ricevuto: "Avviso a te: saldo ricevuto", gestore_saldo_non_pagato: "Avviso a te: saldo non pagato",
 };
 
 /** Nella scheda prenotazione: ultima email di ogni tipo, con lo stato e «Rimanda l'email». */

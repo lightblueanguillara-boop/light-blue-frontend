@@ -7,6 +7,7 @@ import Home from "./pages/Home";
 import Booking from "./pages/Booking";
 import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentCancel from "./pages/PaymentCancel";
+import BalancePay from "./pages/BalancePay";
 import Privacy from "./pages/legal/Privacy";
 import Cookie from "./pages/legal/Cookie";
 import Conditions from "./pages/legal/Conditions";
@@ -47,6 +48,7 @@ function App() {
                     <Route path="/book" element={<Booking />} />
                     <Route path="/payment/success" element={<PaymentSuccess />} />
                     <Route path="/payment/cancel" element={<PaymentCancel />} />
+                    <Route path="/saldo/:token" element={<BalancePay />} />
                     <Route path="/privacy" element={<Privacy />} />
                     <Route path="/cookie" element={<Cookie />} />
                     <Route path="/condizioni" element={<Conditions />} />
