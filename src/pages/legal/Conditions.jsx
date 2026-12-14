@@ -5,16 +5,16 @@ export default function Conditions() {
     const i = useVillaInfo() || {};
     const cancelDays = i.free_cancellation_days || 10;
     return (
-        <LegalLayout title="Condizioni di prenotazione" updated="11-12-2026">
+        <LegalLayout title="Condizioni di prenotazione" updated="14-12-2026">
             <p>
                 Le presenti condizioni regolano le prenotazioni effettuate tramite questo sito per l'alloggio{" "}
                 <strong>{i.name || "Light Blue - Anguillara Sabazia"}</strong>, situato in <Field value={i.address} />,
-                identificato dal Codice Identificativo Nazionale (CIN) <Field value={i.cir} />.
+                identificato dal Codice Identificativo Nazionale (CIN) <Field value={i.cir} />{i.cir_regional ? <> e dal Codice Identificativo Regionale (CIR) {i.cir_regional}</> : null}.
             </p>
 
             <h2>1. Gestore</h2>
             <p>
-                <Field value={i.legal_owner_name} /> — C.F./P. IVA <Field value={i.legal_owner_tax_id} /> —{" "}
+                <Field value={i.legal_owner_name} /> {i.legal_owner_tax_id ? <> — P. IVA {i.legal_owner_tax_id}</> : null} —{" "}
                 <Field value={i.legal_owner_address} /> — email <Field value={i.email} />
                 {i.phone ? <> — tel. {i.phone}</> : null}.
             </p>
@@ -100,8 +100,12 @@ export default function Conditions() {
                     All'arrivo è obbligatorio presentare un documento d'identità valido per ogni ospite: per legge il
                     gestore deve comunicare le generalità degli ospiti alla Questura (art. 109 T.U.L.P.S.).
                 </li>
-                <li>Il numero di ospiti non può superare quello indicato nella prenotazione.</li>
-                <li>Gli orari di arrivo e partenza vengono concordati con il gestore dopo la prenotazione.</li>
+                <li>Il numero di ospiti non può superare quello indicato nella prenotazione e comunque 4 persone, bambini compresi.</li>
+                <li>
+                    {i.checkin_time && i.checkout_time
+                        ? <>Il check-in è possibile dalle {i.checkin_time} e il check-out va fatto entro le {i.checkout_time}. Orari diversi vanno concordati prima con il gestore.</>
+                        : "Gli orari di arrivo e partenza vengono concordati con il gestore dopo la prenotazione."}
+                </li>
             </ul>
 
             <h2>6. Reclami e foro competente</h2>

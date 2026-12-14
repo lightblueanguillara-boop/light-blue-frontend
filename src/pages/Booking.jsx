@@ -15,6 +15,7 @@ import { preloaded } from "../lib/preload";
 import { fmtItDate, fmtItLong, toIsoDate } from "../lib/date";
 
 const fmt = toIsoDate;
+const MAX_GUESTS = 4;   // come MAX_GUESTS nel backend (models.py)
 const eur = (v) => `€${Number(v || 0).toLocaleString("it-IT", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
@@ -122,7 +123,8 @@ export default function Booking() {
     useEffect(() => { if (!choiceOk) setPaymentChoice("full"); }, [choiceOk]);
     const choice = choiceOk ? paymentChoice : "full";
 
-    const canSubmit = quote?.available && acceptTerms && form.guest_name && form.guest_email && range?.from && range?.to
+    const tooMany = (form.adults || 0) + (form.children || 0) > MAX_GUESTS;
+    const canSubmit = !tooMany && quote?.available && acceptTerms && form.guest_name && form.guest_email && range?.from && range?.to
         && (!isRequest || form.guest_phone.trim().length >= 6);
 
     const submit = async (e) => {
@@ -243,13 +245,16 @@ export default function Booking() {
                             <div className="grid grid-cols-2 gap-4 mt-2">
                                 <div className="space-y-1.5">
                                     <Label className="text-[10px] uppercase font-bold text-lake-ink/60">Adulti</Label>
-                                    <Input data-testid="guest-adults" type="number" min={1} max={8} value={form.adults} onChange={(e) => setForm({ ...form, adults: parseInt(e.target.value || 0) })} />
+                                    <Input data-testid="guest-adults" type="number" min={1} max={MAX_GUESTS} value={form.adults} onChange={(e) => setForm({ ...form, adults: parseInt(e.target.value || 0) })} />
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label className="text-[10px] uppercase font-bold text-lake-ink/60">Bambini</Label>
-                                    <Input data-testid="guest-children" type="number" min={0} max={6} value={form.children} onChange={(e) => setForm({ ...form, children: parseInt(e.target.value || 0) })} />
+                                    <Input data-testid="guest-children" type="number" min={0} max={MAX_GUESTS - 1} value={form.children} onChange={(e) => setForm({ ...form, children: parseInt(e.target.value || 0) })} />
                                 </div>
                             </div>
+                            <p className={`text-xs ${tooMany ? "text-red-600 font-semibold" : "text-lake-ink/60"}`} role={tooMany ? "alert" : undefined} data-testid="guests-limit">
+                                La casa ospita al massimo {MAX_GUESTS} persone, bambini compresi.
+                            </p>
                         </div>
 
                         <div className="space-y-1.5 pt-2">

@@ -4,7 +4,7 @@ import LegalLayout, { Field, useVillaInfo } from "./LegalLayout";
 export default function Privacy() {
     const i = useVillaInfo() || {};
     return (
-        <LegalLayout title="Informativa privacy" updated="12-11-2026">
+        <LegalLayout title="Informativa privacy" updated="14-12-2026">
             <p>
                 Questa informativa spiega come vengono trattati i dati personali raccolti tramite il sito di{" "}
                 <strong>{i.name || "Light Blue - Anguillara Sabazia"}</strong>, ai sensi degli artt. 13 e 14 del
@@ -14,7 +14,7 @@ export default function Privacy() {
             <h2>1. Titolare del trattamento</h2>
             <ul>
                 <li>Titolare: <Field value={i.legal_owner_name} /></li>
-                <li>Codice fiscale / P. IVA: <Field value={i.legal_owner_tax_id} /></li>
+                {i.legal_owner_tax_id && <li>P. IVA: {i.legal_owner_tax_id}</li>}
                 <li>Indirizzo: <Field value={i.legal_owner_address} /></li>
                 <li>Email per questioni privacy: <Field value={i.email} /></li>
             </ul>
@@ -77,14 +77,20 @@ export default function Privacy() {
                 <li><strong>Resend (Plus Five Five, Inc.)</strong>: invio delle email transazionali e della newsletter.</li>
                 <li><strong>Cloudinary Ltd.</strong>: archiviazione e distribuzione delle foto del sito.</li>
                 <li>
-                    <strong>OpenStreetMap Foundation</strong> (Regno Unito): la mappa nella pagina principale viene
-                    caricata dai server di OpenStreetMap, che ricevono il tuo indirizzo IP e i dati tecnici del browser
-                    per mostrarla. Base giuridica: legittimo interesse a indicare ai visitatori la posizione
-                    dell'alloggio (art. 6.1.f GDPR). Il Regno Unito beneficia di una decisione di adeguatezza della
-                    Commissione europea. Puoi opporti a questo trattamento in qualsiasi momento, ad esempio
-                    bloccando i contenuti esterni nel browser.
+                    <strong>Google Ireland Ltd.</strong> (Gmail): casella di posta del gestore, dove arrivano gli avvisi
+                    sulle prenotazioni, le tue risposte e le copie di sicurezza dei dati del sito.
+                </li>
+                <li>
+                    <strong>Servizi di notifica del telefono o del browser del gestore</strong> (Apple, Google, Mozilla o
+                    Microsoft): consegnano al gestore gli avvisi su richieste e prenotazioni, in forma cifrata.
                 </li>
             </ul>
+            <p>
+                <strong>Mappa</strong>: la mappa nella pagina principale si carica solo se premi "Mostra la mappa". In quel
+                momento il tuo browser si collega ai server della OpenStreetMap Foundation (Regno Unito), che tratta in
+                autonomia il tuo indirizzo IP e i dati tecnici del browser. Il Regno Unito beneficia di una decisione di
+                adeguatezza della Commissione europea.
+            </p>
             <p>
                 Alcuni fornitori hanno sede o server negli Stati Uniti. In tali casi il trasferimento avviene sulla base
                 della decisione di adeguatezza UE-USA ("Data Privacy Framework") per i fornitori certificati, oppure

@@ -384,11 +384,16 @@ export default function AdminSettings() {
             <div className="bg-white border border-lake-border rounded-sm p-5 sm:p-8 grid md:grid-cols-2 gap-5" data-testid="s-legal">
                 <div className="md:col-span-2">
                     <p className="font-display text-xl text-lake-ink">Dati legali (privacy e condizioni)</p>
-                    <p className="text-sm text-lake-ink/60 mt-1">Compaiono nell'Informativa privacy, nelle Condizioni di prenotazione e nel footer. Il titolare è la persona o la società che gestisce l'affitto.</p>
+                    <p className="text-sm text-lake-ink/60 mt-1">Compaiono nell'Informativa privacy, nelle Condizioni di prenotazione e in fondo al sito. Il titolare è la persona o la società che gestisce l'affitto. Il codice fiscale resta solo qui: sul sito si vede soltanto la Partita IVA, se c'è.</p>
                 </div>
                 <div><Label>Titolare (nome e cognome o ragione sociale)</Label><Input data-testid="s-legal-owner" value={s.legal_owner_name || ""} onChange={(e) => update({ legal_owner_name: e.target.value })} /></div>
                 <div><Label>Codice fiscale o Partita IVA</Label><Input data-testid="s-legal-taxid" value={s.legal_owner_tax_id || ""} onChange={(e) => update({ legal_owner_tax_id: e.target.value })} /></div>
                 <div className="md:col-span-2"><Label>Indirizzo del titolare (residenza o sede)</Label><Input data-testid="s-legal-address" value={s.legal_owner_address || ""} onChange={(e) => update({ legal_owner_address: e.target.value })} /></div>
+                <div className="md:col-span-2 space-y-1">
+                    <Label>Codice CIR (Codice Identificativo Regionale)</Label>
+                    <Input data-testid="s-cir-regional" placeholder="Es.: 058005-LOC-00000" value={s.villa_cir_regional || ""} onChange={(e) => update({ villa_cir_regional: e.target.value })} />
+                    <p className="text-xs text-lake-ink/60">È il codice della Regione Lazio, diverso dal CIN. È obbligatorio sul sito e negli annunci: lo trovi sul portale regionale ROSS 1000.</p>
+                </div>
             </div>
 
             <div id="ospiti" className="scroll-mt-20 bg-white border border-lake-border rounded-sm p-5 sm:p-8 grid md:grid-cols-2 gap-5" data-testid="s-guest-info">

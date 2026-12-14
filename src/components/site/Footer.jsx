@@ -45,7 +45,9 @@ export default function Footer() {
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-white/50">
                     {info?.cir && <p data-testid="footer-cir">CIN · {info.cir}</p>}
-                    {info?.legal_owner_name && <p>{info.legal_owner_name}{info?.legal_owner_tax_id ? ` · ${info.legal_owner_tax_id}` : ""}</p>}
+                    {info?.cir_regional && <p data-testid="footer-cir-regional">CIR · {info.cir_regional}</p>}
+                    {/* il server manda solo la partita IVA, mai il codice fiscale di una persona */}
+                    {info?.legal_owner_name && <p>{info.legal_owner_name}{info?.legal_owner_tax_id ? ` · P. IVA ${info.legal_owner_tax_id}` : ""}</p>}
                     {info?.lake && <p>{info.lake}</p>}
                     <p>© {new Date().getFullYear()} · Tutti i diritti riservati</p>
                 </div>
