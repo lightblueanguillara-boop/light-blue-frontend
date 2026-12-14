@@ -11,7 +11,7 @@ export default function MessagingBanner() {
     if (!s.active) notes.push("Le email non partono: manca la chiave del servizio email (Resend). Restano comunque salvate nel Registro email.");
     if (s.active && s.test_only?.length) notes.push(`Modalità prova: le email partono solo verso ${s.test_only.join(", ")}.`);
     if (s.active && s.daily_limit) notes.push(`Modalità prova: massimo ${s.daily_limit} email al giorno.`);
-    if (!s.owner_email) notes.push("Manca l'email del proprietario (ADMIN_NOTIFY_EMAIL): avvisi e prove non possono arrivarti.");
+    if (!s.owner_email) notes.push("Manca l'«Email generale» in Impostazioni: avvisi e prove non possono arrivarti.");
     if (s.active && !s.webhook) notes.push("Le email partono, ma il pannello non sa se vengono consegnate: manca il collegamento con Resend (RESEND_WEBHOOK_SECRET).");
     if (s.missing_info?.length) notes.push(<>Messaggi agli ospiti incompleti, manca: {s.missing_info.join(", ")}. <a href="/admin/settings#ospiti" className="underline font-semibold">Completa le informazioni</a></>);
     if (!notes.length) return null;
