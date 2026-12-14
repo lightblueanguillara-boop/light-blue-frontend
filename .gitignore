@@ -1,6 +1,7 @@
 # dipendenze e build
 node_modules/
 build/
+build-ssr/
 # generato da scripts/gen-manifest.js
 public/manifest.webmanifest
 # generato da scripts/gen-serve-config.js

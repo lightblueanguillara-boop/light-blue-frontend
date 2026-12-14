@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
+import { preloaded } from "../../lib/preload";
 
 export default function Footer() {
-    const [info, setInfo] = useState(null);
+    const [info, setInfo] = useState(() => preloaded("info"));
     useEffect(() => {
         api.get("/villa/info").then((r) => setInfo(r.data)).catch(() => {});
     }, []);
@@ -26,13 +27,15 @@ export default function Footer() {
                             <li><a href="/#about" className="hover:text-white transition-colors">La Casa</a></li>
                             <li><a href="/#gallery" className="hover:text-white transition-colors">Galleria</a></li>
                             <li><a href="/#services" className="hover:text-white transition-colors">Servizi</a></li>
+                            <li><Link to="/cosa-vedere" className="hover:text-white transition-colors">Cosa vedere nei dintorni</Link></li>
+                            <li><Link to="/come-arrivare" className="hover:text-white transition-colors">Come arrivare</Link></li>
                             <li><a href="/#contact" className="hover:text-white transition-colors">Contatti</a></li>
                             <li><a href="/book" className="hover:text-white transition-colors">Prenota</a></li>
                         </ul>
                     </div>
                     <div>
                         <p className="text-[11px] uppercase tracking-[0.2em] font-semibold text-lake-blue">Area riservata</p>
-                        <a href="/admin/login" className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm text-white/85 hover:bg-white/10 transition-colors" data-testid="footer-admin-link">
+                        <a href="/admin/login" rel="nofollow" className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm text-white/85 hover:bg-white/10 transition-colors" data-testid="footer-admin-link">
                             Accesso proprietario
                         </a>
                     </div>

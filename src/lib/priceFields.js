@@ -8,3 +8,6 @@ export const PRICE_FIELDS = [
     "last_minute_enabled", "last_minute_discount_percent", "last_minute_window_days", "last_minute_end_date",
     "last_minute_title", "last_minute_subtitle",
 ];
+
+/** Come sopra, per la pagina «Google e SEO». */
+export const SEO_FIELDS = ["seo_title", "seo_description", "seo_google_code", "seo_faq"];

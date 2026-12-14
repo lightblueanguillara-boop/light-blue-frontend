@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { DayPicker } from "react-day-picker";
 import { it } from "date-fns/locale";
-import "react-day-picker/dist/style.css";
 import { toast } from "sonner";
 import { Link, useSearchParams } from "react-router-dom";
 import Header from "../components/site/Header";
@@ -12,6 +11,7 @@ import { Checkbox } from "../components/ui/checkbox";
 import { Label } from "../components/ui/label";
 import { CheckCircle2 } from "lucide-react";
 import { api } from "../lib/api";
+import { preloaded } from "../lib/preload";
 import { fmtItDate, fmtItLong, toIsoDate } from "../lib/date";
 
 const fmt = toIsoDate;
@@ -52,8 +52,8 @@ export default function Booking() {
     const [blocked, setBlocked] = useState([]);
     const [touristTax, setTouristTax] = useState("");
     // Modalità impostata dal proprietario: "request" (su richiesta, predefinita) o "instant" (pagamento subito)
-    const [mode, setMode] = useState("request");
-    const [holdHours, setHoldHours] = useState(24);
+    const [mode, setMode] = useState(() => preloaded("info")?.booking_mode || "request");
+    const [holdHours, setHoldHours] = useState(() => preloaded("info")?.request_hold_hours || 24);
     const [requestSent, setRequestSent] = useState(null);
     const isRequest = mode !== "instant";
     const [quote, setQuote] = useState(null);
@@ -76,7 +76,7 @@ export default function Booking() {
     const [acceptTerms, setAcceptTerms] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
-    const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+    const [isMobile, setIsMobile] = useState(() => typeof window === "undefined" || window.innerWidth < 1024);
 
     useEffect(() => {
         const handleResize = () => setIsMobile(window.innerWidth < 1024);
@@ -177,7 +177,7 @@ export default function Booking() {
             <section className="mx-auto max-w-7xl px-6 sm:px-10 pt-8 md:pt-12 pb-6 text-center md:text-left">
                 <p className="overline text-xs md:text-sm">Prenota il tuo soggiorno</p>
                 <h1 className="font-display text-3xl md:text-5xl text-lake-ink mt-3 tracking-tight">
-                    {requestSent ? "Ci siamo quasi." : "Seleziona le date."}
+                    {requestSent ? "Ci siamo quasi." : "Prenota Light Blue: scegli le date."}
                 </h1>
                 {isRequest && !requestSent && (
                     <p className="mt-3 text-sm text-lake-ink/70 max-w-2xl">

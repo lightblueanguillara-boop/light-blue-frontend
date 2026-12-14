@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Sparkles, ArrowRight, CalendarCheck } from "lucide-react";
 import { api } from "../../lib/api";
+import { preloaded } from "../../lib/preload";
 
 const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
 const giorno = (iso) => { const d = new Date(`${iso}T12:00:00`); return `${d.getDate()} ${MESI[d.getMonth()]}`; };
@@ -9,7 +10,7 @@ const breve = (iso) => { const d = new Date(`${iso}T12:00:00`); return `${d.getD
 
 /** Fascia «Last minute» della home. Con `data` mostra i dati passati (anteprima nel pannello) invece di caricarli. */
 export default function LastMinuteBanner({ data: given, preview = false }) {
-    const [loaded, setLoaded] = useState(null);
+    const [loaded, setLoaded] = useState(() => preloaded("lastMinute"));
     useEffect(() => { if (!given) api.get("/villa/last-minute").then((r) => setLoaded(r.data)).catch(() => {}); }, [given]);
     const data = given || loaded;
     if (!data?.enabled) return null;

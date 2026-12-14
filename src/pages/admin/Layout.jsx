@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { logoUrl } from "../../lib/brand";
 import { refreshAppBadge, registerServiceWorker } from "../../lib/push";
@@ -13,6 +13,7 @@ import {
     Settings,
     LogOut,
     Image,
+    Globe,
     X,
     MessageCircle,
     MessagesSquare,
@@ -36,6 +37,7 @@ const items = [
     { to: "/admin/crm", label: "CRM", icon: Users, testid: "nav-crm" },
     { to: "/admin/marketing", label: "Marketing", icon: Mail, testid: "nav-marketing" },
     { to: "/admin/gallery", label: "Media & Galleria", icon: Image, testid: "nav-gallery" },
+    { to: "/admin/seo", label: "Google e SEO", icon: Globe, testid: "nav-seo" },
     { to: "/admin/settings", label: "Impostazioni", icon: Settings, testid: "nav-settings" },
 ];
 const tabs = items.filter((i) => i.tab);
@@ -147,7 +149,7 @@ export default function AdminLayout() {
             </aside>
 
             <main className="flex-1 min-w-0 overflow-x-clip pb-24 lg:pb-0">
-                <Outlet />
+                <Suspense fallback={<div className="p-10 text-sm text-lake-ink/50">Un momento…</div>}><Outlet /></Suspense>
             </main>
 
             {/* TELEFONO: barra in basso */}

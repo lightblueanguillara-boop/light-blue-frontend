@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import Header from "../../components/site/Header";
 import Footer from "../../components/site/Footer";
 import { api } from "../../lib/api";
+import { preloaded } from "../../lib/preload";
 
 /** Carica i dati pubblici della struttura (nome, titolare, CIN...) per le pagine legali. */
 export function useVillaInfo() {
-    const [info, setInfo] = useState(null);
+    const [info, setInfo] = useState(() => preloaded("info"));
     useEffect(() => {
         api.get("/villa/info").then((r) => setInfo(r.data)).catch(() => setInfo({}));
     }, []);

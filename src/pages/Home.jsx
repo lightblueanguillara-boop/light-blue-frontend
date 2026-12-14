@@ -13,21 +13,24 @@ import Reviews from "../components/site/Reviews";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { Checkbox } from "../components/ui/checkbox";
+import Faq from "../components/site/Faq";
 import api from "../lib/api";
+import { preloaded } from "../lib/preload";
+import { photoAlt, photoSrcSet, photoUrl } from "../lib/photos";
 
 // Import della libreria Lightbox e relativi stili
 import Lightbox from "yet-another-react-lightbox";
 import "yet-another-react-lightbox/styles.css";
 
 // Foto: "Anguillara Sabazia dal lago" di Albarubescens, CC BY-SA 4.0 (credito nel footer)
-const HERO = "/img/hero-anguillara.jpg";
+const HERO = "/img/hero-anguillara";
 const MAP_EMBED = "https://www.openstreetmap.org/export/embed.html?bbox=12.26714998483658%2C42.0921838870187%2C12.2703418135643%2C42.093511456304455&layer=mapnik&marker=42.092846679955606%2C12.26874589920044";
 const MAP_LINK = "https://www.openstreetmap.org/?mlat=42.092847&mlon=12.268746#map=18/42.092847/12.268746";
 
 const services = [
     { icon: Wifi, title: "Wi-Fi", desc: "Connessione veloce in tutto l'appartamento." },
     { icon: Snowflake, title: "Aria condizionata", desc: "Ambienti climatizzati per il massimo comfort." },
-    { icon: Footprints, title: "Walking distance", desc: "Centro storico, lungolago e spiagge a pochi passi. Senza auto." },
+    { icon: Footprints, title: "Tutto a piedi", desc: "Centro storico, lungolago e spiagge a pochi passi. Senza auto." },
     { icon: UtensilsCrossed, title: "Enogastronomia", desc: "Ristorante in convenzione con possibilità di servizio in casa" },
     { icon: Ship, title: "Escursioni in Barca", desc: "Convenzione con barche elettriche per visite turistiche" },
     { icon: Trees, title: "Passeggiate a Cavallo", desc: "Maneggi nelle vicinanze che organizzano passeggiate a cavallo." },
@@ -43,8 +46,8 @@ const FACTS = [
 ];
 
 export default function Home() {
-    const [info, setInfo] = useState(null);
-    const [images, setImages] = useState([]);
+    const [info, setInfo] = useState(() => preloaded("info"));
+    const [images, setImages] = useState(() => preloaded("gallery") || []);
     const EMPTY_FORM = { name: "", email: "", phone: "", message: "", consent_newsletter: false, website: "" };
     const [form, setForm] = useState(EMPTY_FORM);
     const [galleryLoaded, setGalleryLoaded] = useState(false);
@@ -86,10 +89,16 @@ export default function Home() {
             {/* COPERTINA: foto a tutta larghezza */}
             <section>
                 <div className="relative w-full overflow-hidden h-[88vh] min-h-[540px]">
-                    <img src={HERO} alt="Anguillara Sabazia vista dal Lago di Bracciano" className="absolute inset-0 w-full h-full object-cover" />
+                    <picture>
+                        <source type="image/webp" media="(max-width: 480px) and (orientation: portrait)" srcSet={`${HERO}-tel.webp`} />
+                        <source type="image/webp" media="(max-width: 1024px)" srcSet={`${HERO}-1280.webp`} />
+                        <source type="image/webp" srcSet={`${HERO}-1920.webp`} />
+                        <img src={`${HERO}.jpg`} alt="Anguillara Sabazia vista dal Lago di Bracciano" width="1920" height="1433" fetchPriority="high" className="absolute inset-0 w-full h-full object-cover" />
+                    </picture>
                     <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/5 to-black/65" />
                     <div className="relative z-10 mx-auto max-w-7xl px-6 sm:px-10 h-full flex flex-col justify-end text-white pb-12 sm:pb-20">
                         <h1 className="font-display font-light text-5xl sm:text-6xl lg:text-7xl tracking-tight max-w-3xl text-white drop-shadow-md text-balance">
+                            <span className="block font-sans font-semibold text-base sm:text-lg tracking-normal mb-4">Casa vacanze ad Anguillara Sabazia</span>
                             Una perla sul Lago di Bracciano.
                         </h1>
                         <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -131,7 +140,7 @@ export default function Home() {
             <section id="gallery" className="scroll-mt-24 mx-auto max-w-7xl px-6 sm:px-10 py-12 sm:py-16">
                 <div className="mb-10">
                     <p className="overline text-lake-blue">Galleria</p>
-                    <h2 className="font-display text-4xl lg:text-5xl text-lake-ink mt-3 font-light">Atmosfera</h2>
+                    <h2 className="font-display text-4xl lg:text-5xl text-lake-ink mt-3 font-light text-balance">La casa e il lago in foto</h2>
                 </div>
 
                 {images.length === 0 ? (
@@ -146,12 +155,15 @@ export default function Home() {
                                 key={img.id || idx}
                                 className="relative block w-full text-left break-inside-avoid overflow-hidden rounded-3xl group bg-white shadow-[0_18px_40px_-28px_rgba(42,51,60,0.5)] cursor-zoom-in"
                                 onClick={() => setIndex(idx)}
-                                aria-label={img.caption ? `Apri la foto: ${img.caption}` : "Apri la foto"}
+                                aria-label={`Apri la foto: ${photoAlt(img)}`}
                             >
                                 <img
-                                    src={img.url}
-                                    alt={img.caption || "Foto della casa"}
+                                    src={photoUrl(img.url, 960)}
+                                    srcSet={photoSrcSet(img.url)}
+                                    sizes="(min-width: 1280px) 400px, (min-width: 640px) 45vw, 90vw"
+                                    alt={photoAlt(img)}
                                     loading="lazy"
+                                    style={{ aspectRatio: "auto 3 / 2" }}   // spazio riservato finché la foto non arriva: così si scaricano solo quelle vicine
                                     className="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                                 />
                                 {img.caption && (
@@ -169,7 +181,7 @@ export default function Home() {
                     index={index}
                     open={index >= 0}
                     close={() => setIndex(-1)}
-                    slides={images.map((img) => ({ src: img.url }))}
+                    slides={images.map((img) => ({ src: photoUrl(img.url, 1920), alt: photoAlt(img) }))}
                 />
             </section>
 
@@ -188,6 +200,10 @@ export default function Home() {
                         </div>
                     ))}
                 </div>
+                <p className="mt-10 flex flex-wrap gap-x-8 gap-y-3 font-medium text-lake-blue-dark">
+                    <Link to="/cosa-vedere" className="underline underline-offset-4">Cosa vedere ad Anguillara e sul lago</Link>
+                    <Link to="/come-arrivare" className="underline underline-offset-4">Come arrivare da Roma</Link>
+                </p>
             </section>
 
             {/* RECENSIONI (compare solo se ce n'è almeno una pubblicata) */}
@@ -231,6 +247,8 @@ export default function Home() {
                     </div>
                 </div>
             </section>
+
+            <Faq items={info?.seo?.faq} />
 
             {/* CONTATTI */}
             <section id="contact" className="scroll-mt-24 mx-auto max-w-4xl px-6 sm:px-10 py-16 sm:py-24">

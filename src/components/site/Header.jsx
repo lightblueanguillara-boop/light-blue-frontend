@@ -2,11 +2,12 @@ import { Link, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Menu, X, ArrowRight } from "lucide-react";
 import { api } from "../../lib/api";
+import { preloaded } from "../../lib/preload";
 import { logoUrl } from "../../lib/brand";
 
 export default function Header() {
-    const [info, setInfo] = useState(null);
-    const [hasReviews, setHasReviews] = useState(false);
+    const [info, setInfo] = useState(() => preloaded("info"));
+    const [hasReviews, setHasReviews] = useState(() => (preloaded("reviews")?.count || 0) > 0);
     const [open, setOpen] = useState(false);
     const location = useLocation();
     useEffect(() => { api.get("/villa/info").then((r) => setInfo(r.data)).catch(() => {}); }, []);

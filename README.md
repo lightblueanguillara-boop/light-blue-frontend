@@ -17,7 +17,7 @@ REACT_APP_BACKEND_URL=http://localhost:8001 npm start
 ```bash
 npm ci
 REACT_APP_BACKEND_URL=https://api.lightblueanguillara.com npm run build
-npx serve -s build
+npm run serve      # oppure, senza le pagine già scritte: npx serve -s build
 ```
 
 `REACT_APP_BACKEND_URL` viene inserita nel codice al momento della build: se cambia, serve una nuova build.
@@ -26,13 +26,21 @@ npx serve -s build
 
 Con la variabile `SITE_NOINDEX=1` (frontend su Railway) ogni pagina risponde con `X-Robots-Tag: noindex, nofollow`:
 il sito resta raggiungibile da chi ha il link, ma Google e gli altri motori non lo mostrano nei risultati.
-Il file è generato da `scripts/gen-serve-config.js` (→ `build/serve.json`, letto da `serve`).
+Lo fa `server.js` (e `build/serve.json`, se si avvia con `npx serve`).
 Per tornare visibili: togliere la variabile e rifare il deploy.
+
+## Google e motori di ricerca
+
+- `server.js` manda le pagine pubbliche già scritte (compilate da `scripts/build-ssr.js` → `build-ssr/`), con i dati
+  pubblici del backend tenuti per un minuto. Se il backend non risponde, la pagina si completa nel browser come prima.
+- Titoli, descrizioni, scheda dati (JSON-LD) e pagine pubbliche: `src/lib/seo.js`. Una pagina pubblica nuova va aggiunta
+  lì, in `src/App.js` e in `src/entry-server.jsx`; sitemap e robots.txt si aggiornano da soli.
+- Le pagine personali (pannello, saldo, recensione, pagamento) rispondono sempre `noindex`; gli indirizzi inesistenti 404.
+- Dal pannello, **Google e SEO**: titolo, descrizione, domande frequenti, descrizioni delle foto, codice di Search Console.
 
 ## Deploy su Railway
 
-Deploy automatico da `main`. Su Railway (impostazioni del servizio, non file nel repository): build `npm run build`,
-avvio `npx serve -s build`, controllo di salute su `/` (il backend su `/api/health`): se la nuova versione non risponde,
+Deploy automatico da `main`. Build `npm run build`, avvio `node server.js` (in `railway.json`), controllo di salute su `/` (il backend su `/api/health`): se la nuova versione non risponde,
 Railway lascia online quella precedente.
 
 ## Privacy

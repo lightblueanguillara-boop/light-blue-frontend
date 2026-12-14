@@ -4,7 +4,7 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#F4F8FA" />
-        <meta name="description" content="Light Blue Anguillara - Casa vacanze sul Lago di Bracciano, nel centro storico di Anguillara Sabazia. Prenota il tuo soggiorno." />
+        <meta name="description" content="Appartamento vista lago per 4 persone nel centro storico di Anguillara Sabazia, sul Lago di Bracciano. Wi-Fi, aria condizionata e cucina. Prenota dal sito." />
 
         <!-- Logo: gestito da Impostazioni > Logo (servito dal backend in tutte le misure) -->
         <link rel="icon" href="%REACT_APP_BACKEND_URL%/api/brand/favicon.ico" sizes="any" />
@@ -74,11 +74,17 @@
         <meta property="og:image:alt" content="Anguillara Sabazia vista dal Lago di Bracciano" />
         <meta name="twitter:card" content="summary_large_image" />
 
-        <title>Light Blue | Anguillara</title>
+        <title>Casa vacanze ad Anguillara Sabazia vista lago | Light Blue</title>
     </head>
     <body>
         <noscript>Per usare questo sito è necessario abilitare JavaScript.</noscript>
-        <div id="app-splash" aria-hidden="true"><img src="%REACT_APP_BACKEND_URL%/api/brand/logo-512.png" alt="" /></div>
+        <div id="app-splash" aria-hidden="true"><img data-src="%REACT_APP_BACKEND_URL%/api/brand/logo-512.png" alt="" /></div>
+        <script>
+            // il logo grande si scarica solo se la schermata d'ingresso si vede davvero (app installata)
+            if (document.documentElement.classList.contains("app-standalone")) {
+                var splashLogo = document.querySelector("#app-splash img"); splashLogo.src = splashLogo.dataset.src;
+            }
+        </script>
         <div id="root"></div>
     </body>
 </html>

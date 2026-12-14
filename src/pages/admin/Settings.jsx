@@ -10,7 +10,7 @@ import QuestionnaireCard from "../../components/admin/QuestionnaireCard";
 import { Switch } from "../../components/ui/switch";
 import { fmtItDateTime } from "../../lib/date";
 import { api } from "../../lib/api";
-import { PRICE_FIELDS } from "../../lib/priceFields";
+import { PRICE_FIELDS, SEO_FIELDS } from "../../lib/priceFields";
 import { logoUrl, shareImageUrl } from "../../lib/brand";
 import { currentSubscription, disablePush, enablePush, isIOS, isStandalone, pushSupported } from "../../lib/push";
 import { Button } from "../../components/ui/button";
@@ -328,7 +328,7 @@ export default function AdminSettings() {
     const save = async () => {
         setSaving(true);
         try {
-            const body = Object.fromEntries(Object.entries(s).filter(([k]) => !PRICE_FIELDS.includes(k)));
+            const body = Object.fromEntries(Object.entries(s).filter(([k]) => !PRICE_FIELDS.includes(k) && !SEO_FIELDS.includes(k)));
             await api.put("/admin/settings", body); toast.success("Impostazioni salvate");
         }
         catch (e) { const d = e?.response?.data?.detail; toast.error(typeof d === "string" ? `Non salvato: ${d}` : "Errore nel salvataggio"); }

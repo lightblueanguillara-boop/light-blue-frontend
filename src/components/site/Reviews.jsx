@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Star, Quote, ShieldCheck } from "lucide-react";
 import api from "../../lib/api";
+import { preloaded } from "../../lib/preload";
 
 /** Stelle da 0 a 5, anche a metà o in parte (per la media, es. 4,5). */
 export function Stars({ value, size = 16, className = "" }) {
@@ -74,7 +75,7 @@ function ReviewCard({ r }) {
 
 /** Sezione della home con le recensioni pubblicate. Non compare finché non ce n'è almeno una. */
 export default function Reviews() {
-    const [data, setData] = useState(null);
+    const [data, setData] = useState(() => preloaded("reviews"));
     const [all, setAll] = useState(false);
     useEffect(() => { api.get("/reviews").then((r) => setData(r.data)).catch(() => {}); }, []);
     // arrivo da /#reviews: la sezione compare dopo il caricamento, quindi ci si porta lì appena è pronta
