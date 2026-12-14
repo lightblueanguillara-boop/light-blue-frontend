@@ -91,7 +91,7 @@ export default function Conditions() {
             <p>
                 {i.tourist_tax_note
                     ? i.tourist_tax_note
-                    : "Non è prevista un'imposta di soggiorno aggiuntiva rispetto al prezzo indicato."}
+                    : "L'eventuale imposta di soggiorno prevista dal Comune non è compresa nel prezzo e si paga in struttura."}
             </p>
 
             <h2>5. Arrivo e soggiorno</h2>
