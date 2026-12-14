@@ -6,6 +6,7 @@ import { Textarea } from "../../components/ui/textarea";
 import { Label } from "../../components/ui/label";
 import { Webhook, DatabaseBackup, KeyRound } from "lucide-react";
 import InfoTip from "../../components/admin/InfoTip";
+import QuestionnaireCard from "../../components/admin/QuestionnaireCard";
 import { Switch } from "../../components/ui/switch";
 import { fmtItDateTime } from "../../lib/date";
 import { api } from "../../lib/api";
@@ -350,6 +351,8 @@ export default function AdminSettings() {
                 <p className="overline">Impostazioni</p>
                 <h1 className="font-display text-3xl sm:text-4xl text-lake-ink mt-2">Configurazione</h1>
             </div>
+
+            <QuestionnaireCard settings={s} onApplied={(patch) => setS((cur) => ({ ...cur, ...patch }))} />
 
             <div className="bg-white border border-lake-border rounded-sm p-5 sm:p-8 grid md:grid-cols-2 gap-5">
                 <div className="md:col-span-2"><p className="font-display text-xl text-lake-ink">Dati appartamento</p></div>
