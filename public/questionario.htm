@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2490B0">
+<title>Questionario Light Blue</title>
+<meta property="og:title" content="Questionario Light Blue">
+<meta property="og:description" content="Poche domande per completare il sito della casa. Circa 10 minuti.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Outfit:wght@500;600&display=swap">
+<style>
+/* Pagina a sé: nessun dato viene inviato al server, le risposte restano sul telefono di chi compila.
+   Le chiavi delle risposte (id) sono i nomi dei campi delle Impostazioni del pannello. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#F4F8FA;color:#2A333C;font:16px/1.55 Manrope,system-ui,sans-serif}
+h1,h2{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0;font-weight:600}
+header{background:#1F7C98;color:#fff;padding:44px 20px 84px}
+header>div,main{max-width:660px;margin:auto}
+h1{font-size:clamp(32px,8vw,46px)}header p{margin:14px 0 0;max-width:52ch}
+main{padding:0 16px 130px;margin-top:-48px}
+section{background:#fff;border-radius:22px;padding:26px 20px;margin-bottom:16px;box-shadow:0 12px 32px -22px rgba(42,51,60,.45)}
+h2{font-size:24px}section>p{margin:6px 0 0;color:#52606d}
+.q{margin-top:24px}.q>label,.q>.t{display:block;font-weight:700}
+small{display:block;font-size:14px;color:#52606d;margin:2px 0 8px}
+input,textarea{width:100%;font:inherit;color:inherit;background:#fff;border:1.5px solid #B9C7D0;border-radius:12px;padding:11px 13px;min-height:48px;margin-top:6px}
+textarea{min-height:96px;resize:vertical}
+:focus-visible{outline:3px solid #7CCBE2;outline-offset:1px}
+.o{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.o button{font:inherit;font-weight:600;min-height:46px;padding:8px 18px;border-radius:99px;border:1.5px solid #B9C7D0;background:#fff;color:inherit;cursor:pointer}
+.o button[aria-pressed=true]{background:#1F7C98;border-color:#1F7C98;color:#fff}
+ol{padding-left:22px;margin:12px 0 0}li{margin:6px 0}
+.n{background:#EAF5F9;border-radius:14px;padding:14px 16px;margin-top:20px;font-size:15px}
+.b{display:block;width:100%;font:inherit;font-weight:700;min-height:54px;border-radius:99px;border:1.5px solid #1F7C98;background:#fff;color:#1F7C98;margin-top:12px;cursor:pointer}
+.p{background:#1F7C98;color:#fff}.x{border-color:transparent;color:#52606d;font-weight:600}
+#esito{margin:14px 0 0;font-weight:700;min-height:1.5em}
+footer{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid #DCE5EA;padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+footer div{max-width:660px;margin:auto}#barra{height:8px;border-radius:9px;background:#E2E8EC;overflow:hidden;margin-top:6px}#barra i{display:block;height:100%;width:0;background:#2FA4C7}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div><h1>Completiamo il sito di Light Blue</h1>
+<p>Rispondi a quello che sai, con calma: circa 10 minuti. Se non sai qualcosa lasciala vuota. Alla fine crei un file e lo rimandi su WhatsApp.</p></div></header>
+<main>
+<div id="domande"></div>
+<section><h2>Stripe, i pagamenti con carta</h2><p>Questo si fa sul sito di Stripe, non qui.</p>
+<ol><li>Entra su dashboard.stripe.com con il tuo telefono.</li><li>Apri Impostazioni, poi Team e sicurezza, e invita un nuovo membro.</li><li>Scrivi l'email di chi ti sta preparando il sito e scegli il ruolo Sviluppatore.</li></ol>
+<div id="stripe"></div>
+<div class="n">Non scrivere mai qui, né su WhatsApp, password o codici di accesso di Stripe, della banca o dell'email.</div></section>
+<section id="fine"><h2>Crea il file e mandalo</h2><p id="mancano"></p>
+<button class="b p" id="invia" type="button" hidden>Manda il file con WhatsApp</button>
+<button class="b" id="scarica" type="button">Scarica il file</button>
+<button class="b" id="copia" type="button">Copia le risposte</button>
+<p id="esito" role="status"></p>
+<div class="n">Se il file non si scarica, premi «Copia le risposte» e incollale nella chat di WhatsApp: vale lo stesso.<br><br>Le risposte restano solo su questo telefono: il sito non le riceve. Puoi chiudere la pagina e finire più tardi.</div>
+<button class="b x" id="cancella" type="button">Cancella tutto da questo telefono</button></section>
+</main>
+<footer><div><span id="conta"></span><div id="barra"><i></i></div></div></footer>
+<script>
+{
+const SI=["Sì","No","Non lo so"];
+// [id, domanda, spiegazione, tipo, opzioni, condizione "id=valore"]
+const S=[
+["I tuoi dati","La legge chiede di mostrarli nelle pagine Privacy e Condizioni del sito: saranno visibili a tutti.",[
+ ["legal_owner_name","Nome e cognome del titolare","O il nome della società, se c'è."],
+ ["legal_owner_tax_id","Codice fiscale o Partita IVA",""],
+ ["legal_owner_address","Indirizzo del titolare","La tua residenza o la sede, non la casa vacanze.","area"]]],
+["Contatti","Dove ti arrivano richieste, pagamenti e messaggi.",[
+ ["villa_email_ok","L'email giusta è lightblue.anguillarasabazia@gmail.com?","Riceverà anche le copie di sicurezza con i dati degli ospiti.","scelta",["Sì","No, è un'altra"]],
+ ["villa_email","Scrivi l'email giusta","","email",0,"villa_email_ok=No, è un'altra"],
+ ["villa_phone_ok","Il telefono per gli ospiti è +39 331 4695317?","Si vede sul sito e nelle email.","scelta",["Sì","No, è un altro"]],
+ ["villa_phone","Scrivi il telefono giusto","","tel",0,"villa_phone_ok=No, è un altro"],
+ ["review_url","Link della scheda Google della casa","Facoltativo: serve per farti lasciare recensioni anche su Google.","url"]]],
+["Arrivo e partenza","Queste informazioni arrivano agli ospiti per email prima del soggiorno. Non compaiono sul sito.",[
+ ["checkin_time","Da che ora si può arrivare?","","time"],
+ ["checkout_time","Entro che ora si deve lasciare la casa?","","time"],
+ ["arrival_directions","Come si arriva?","Per esempio: dalla stazione, dove scendere, quanto si cammina.","area"],
+ ["entry_instructions","Come si entra in casa?","Per esempio: ti aspettiamo noi, oppure le chiavi sono in una cassetta. Se c'è un codice e preferisci non scriverlo, scrivi solo «c'è un codice».","area"],
+ ["parking_info","Dove si parcheggia?","È gratis o a pagamento?","area"],
+ ["wifi_info","Wi-Fi: nome della rete e password","La password del Wi-Fi per gli ospiti, non quella di altri account."],
+ ["checkout_instructions","Cosa devono fare gli ospiti prima di andare via?","Per esempio: chiavi sul tavolo, rifiuti, finestre chiuse.","area"]]],
+["Imposta di soggiorno","Il sito non la aggiunge al prezzo: si paga a te, all'arrivo. Se hai dubbi chiedi all'ufficio tributi del Comune.",[
+ ["tassa","Ad Anguillara gli ospiti devono pagarla?","","scelta",SI],
+ ["tassa_importo","Quanto a persona per notte?","Per esempio: 1 euro.","",0,"tassa=Sì"],
+ ["tassa_esenti","Chi non la paga? C'è un massimo di notti?","Per esempio: bambini sotto i 10 anni, massimo 7 notti.","area",0,"tassa=Sì"]]],
+["Prezzi e prenotazioni","Oggi il sito è a 120 euro a notte, accetti tu ogni richiesta e l'ospite paga tutto con carta. Potrai cambiare tutto dal pannello.",[
+ ["prezzo_ok","120 euro a notte va bene come prezzo di base?","","scelta",["Sì","No, un altro"]],
+ ["default_price_per_night","Quale prezzo a notte?","","number",0,"prezzo_ok=No, un altro"],
+ ["stagioni","Ci sono periodi con un prezzo diverso?","Facoltativo. Per esempio: agosto 160 euro, Natale 150 euro.","area"],
+ ["disdetta","Oggi chi disdice almeno 10 giorni prima riceve tutto indietro. Va bene?","","scelta",["Sì","No"]],
+ ["free_cancellation_days","Quanti giorni prima?","","number",0,"disdetta=No"],
+ ["acconto","Vuoi che l'ospite possa pagare un acconto e poi il saldo?","Anche il saldo si paga online, prima dell'arrivo.","scelta",["No, paga tutto insieme","Sì","Decido più avanti"]],
+ ["deposit_percent","Quanto deve essere l'acconto, in percentuale?","Di solito 30.","number",0,"acconto=Sì"],
+ ["struttura","Vuoi permettere di pagare tutto all'arrivo, senza carta?","","scelta",["No","Sì","Decido più avanti"]]]],
+["Ultime cose","",[
+ ["google","Quando possiamo far comparire il sito su Google?","Ora lo vede solo chi ha il link.","scelta",["Appena è pronto","Più avanti","Voglio vederlo prima"]],
+ ["note","Vuoi aggiungere o correggere qualcosa?","Testi, foto, dubbi: scrivi liberamente.","area"]]]];
+const ST=["stripe_invito","Hai mandato l'invito?","","scelta",["Sì","Non ancora","Non riesco a entrare"]];
+const $=i=>document.getElementById(i),K="lb-questionario-1",tutte=[...S.flatMap(s=>s[2]),ST];
+let R={};try{R=JSON.parse(localStorage.getItem(K))||{}}catch{}
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+const vis=q=>{if(!q[5])return true;const i=q[5].indexOf("=");return R[q[5].slice(0,i)]===q[5].slice(i+1)};
+const val=q=>String(R[q[0]]||"").trim();
+function domanda(q){
+ const [id,t,h,tipo,op]=q,d=el("div",{className:"q",id:"q-"+id});
+ if(tipo==="scelta"){
+  const g=el("div",{className:"o"});g.setAttribute("role","group");g.setAttribute("aria-label",t);
+  for(const o of op){const b=el("button",{type:"button",textContent:o});b.onclick=()=>{R[id]=R[id]===o?"":o;agg()};g.append(b)}
+  d.append(el("div",{className:"t",textContent:t}),h?el("small",{textContent:h}):"",g);
+ }else{
+  const i=el(tipo==="area"?"textarea":"input",{id});
+  if(tipo!=="area")i.type=tipo&&tipo!=="number"?tipo:"text";
+  if(tipo==="number")i.inputMode="decimal";
+  i.maxLength=1500;i.value=R[id]||"";i.oninput=()=>{R[id]=i.value;agg()};
+  const l=el("label",{textContent:t});l.htmlFor=id;d.append(l,h?el("small",{textContent:h}):"",i);
+ }
+ return d}
+for(const [t,p,qs] of S){$("domande").append(el("section",{},el("h2",{textContent:t}),p?el("p",{textContent:p}):"",...qs.map(domanda)))}
+$("stripe").append(domanda(ST));
+function agg(){
+ try{localStorage.setItem(K,JSON.stringify(R))}catch{}
+ for(const q of tutte){const d=$("q-"+q[0]);d.hidden=!vis(q);d.querySelectorAll(".o button").forEach(b=>b.setAttribute("aria-pressed",R[q[0]]===b.textContent))}
+ const v=tutte.filter(vis),n=v.filter(val).length;
+ $("conta").textContent=`${n} risposte su ${v.length}`;document.querySelector("#barra i").style.width=n/v.length*100+"%";
+ $("mancano").textContent=n===v.length?"Hai risposto a tutto, grazie!":`Ci sono ${v.length-n} domande vuote. Puoi mandare il file anche così.`}
+function testo(){
+ const d=new Date(),r=["QUESTIONARIO LIGHT BLUE","Compilato il "+d.toLocaleDateString("it-IT")+" alle "+d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}),""];
+ for(const q of tutte)if(vis(q))r.push(`[${q[0]}] ${q[1]}`,val(q)||"(vuoto)","");
+ r.push("FINE");return r.join("\r\n")}
+const file=()=>new File(["﻿"+testo()],"questionario-light-blue.txt",{type:"text/plain"});
+const di=t=>$("esito").textContent=t;
+try{if(navigator.canShare&&navigator.canShare({files:[file()]})){$("invia").hidden=false}}catch{}
+$("invia").onclick=async()=>{try{await navigator.share({files:[file()]});di("Controlla in WhatsApp che il file sia partito.")}catch(e){if(e.name!=="AbortError")di("Non è riuscito: usa «Scarica il file» o «Copia le risposte».")}};
+$("scarica").onclick=()=>{const u=URL.createObjectURL(file()),a=el("a",{href:u,download:"questionario-light-blue.txt"});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);di("File creato: lo trovi nei download. Ora mandalo su WhatsApp.")};
+$("copia").onclick=async()=>{const t=testo();try{await navigator.clipboard.writeText(t)}catch{const a=el("textarea",{value:t});document.body.append(a);a.select();document.execCommand("copy");a.remove()}di("Risposte copiate: incollale nella chat di WhatsApp.")};
+let c=0;$("cancella").onclick=()=>{if(!c){c=1;$("cancella").textContent="Sicuro? Premi di nuovo per cancellare";setTimeout(()=>{c=0;$("cancella").textContent="Cancella tutto da questo telefono"},5000);return}try{localStorage.removeItem(K)}catch{}R={};document.querySelectorAll("input,textarea").forEach(i=>i.value="");c=0;$("cancella").textContent="Cancella tutto da questo telefono";agg();di("Risposte cancellate.")};
+agg();
+}
+</script>
+</body>
+</html>
