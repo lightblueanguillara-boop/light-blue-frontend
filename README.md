@@ -46,7 +46,7 @@ Railway lascia online quella precedente.
 ## Privacy
 
 Il sito non carica risorse da servizi esterni all'avvio: font e immagine di copertina sono ospitati dal sito,
-non ci sono strumenti di analisi o tracciamento. La mappa OpenStreetMap nella home si carica solo se il visitatore preme «Mostra la mappa».
+non ci sono strumenti di analisi o tracciamento. La mappa OpenStreetMap nella home si carica subito (OpenStreetMap riceve l'indirizzo IP del visitatore, come scritto in Privacy e Cookie).
 Prima di aggiungere script o servizi di terze parti, aggiornare Informativa privacy e Cookie policy
 (`src/pages/legal/`) e valutare la necessità di un banner di consenso.
 

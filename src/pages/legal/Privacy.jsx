@@ -86,8 +86,7 @@ export default function Privacy() {
                 </li>
             </ul>
             <p>
-                <strong>Mappa</strong>: la mappa nella pagina principale si carica solo se premi "Mostra la mappa". In quel
-                momento il tuo browser si collega ai server della OpenStreetMap Foundation (Regno Unito), che tratta in
+                <strong>Mappa</strong>: per mostrare la mappa nella pagina principale il tuo browser si collega ai server della OpenStreetMap Foundation (Regno Unito), che tratta in
                 autonomia il tuo indirizzo IP e i dati tecnici del browser. Il Regno Unito beneficia di una decisione di
                 adeguatezza della Commissione europea.
             </p>

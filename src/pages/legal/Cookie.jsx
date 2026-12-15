@@ -40,7 +40,7 @@ export default function Cookie() {
                     <a href="https://stripe.com/it/privacy" target="_blank" rel="noopener noreferrer">privacy policy di Stripe</a>.
                 </li>
                 <li>
-                    <strong>Mappa OpenStreetMap</strong> (solo su tua azione): se premi "Mostra la mappa", la mappa è
+                    <strong>Mappa OpenStreetMap</strong>: la mappa nella pagina principale è
                     caricata dai server di OpenStreetMap, che ricevono il tuo indirizzo IP; secondo quanto dichiarato da OpenStreetMap non
                     vengono usati cookie di profilazione. Si applica la{" "}
                     <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener noreferrer">privacy policy di OpenStreetMap Foundation</a>.

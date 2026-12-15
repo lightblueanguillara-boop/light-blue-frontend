@@ -52,7 +52,6 @@ export default function Home() {
     const [form, setForm] = useState(EMPTY_FORM);
     const [galleryLoaded, setGalleryLoaded] = useState(false);
     const [sending, setSending] = useState(false);
-    const [showMap, setShowMap] = useState(false);   // OpenStreetMap riceve l'indirizzo IP: solo se il visitatore lo chiede
     
     // Stato per gestire l'apertura della galleria
     const [index, setIndex] = useState(-1);
@@ -230,24 +229,16 @@ export default function Home() {
                     </div>
                     <div>
                         <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden bg-lake-cream">
-                            {showMap ? (
-                                <iframe
-                                    title="Mappa"
-                                    src={MAP_EMBED}
-                                    referrerPolicy="no-referrer"
-                                    className="w-full h-full grayscale-[60%] hover:grayscale-0 transition-all duration-700"
-                                />
-                            ) : (
-                                <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-6 text-center bg-lake-blue/10">
-                                    <MapPin size={34} strokeWidth={1.5} className="text-lake-blue" />
-                                    <p className="text-sm text-lake-ink/80">{info?.address}</p>
-                                    <button type="button" onClick={() => setShowMap(true)} data-testid="show-map"
-                                            className="px-6 py-3 rounded-full bg-lake-blue text-white font-semibold hover:bg-lake-blue-dark transition-colors">Mostra la mappa</button>
-                                </div>
-                            )}
+                            <iframe
+                                title="Mappa"
+                                src={MAP_EMBED}
+                                loading="lazy"
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full grayscale-[60%] hover:grayscale-0 transition-all duration-700"
+                            />
                         </div>
                         <p className="mt-3 text-xs text-lake-ink/60 leading-relaxed" data-testid="map-privacy-note">
-                            Mappa fornita da OpenStreetMap: se la apri, il tuo browser si collega ai server di
+                            Mappa fornita da OpenStreetMap: per visualizzarla il tuo browser si collega ai server di
                             OpenStreetMap Foundation, che ricevono il tuo indirizzo IP.{" "}
                             <Link to="/privacy" className="underline">Informativa privacy</Link>
                             {" · "}
