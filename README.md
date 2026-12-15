@@ -52,7 +52,7 @@ Prima di aggiungere script o servizi di terze parti, aggiornare Informativa priv
 
 ## Logo, anteprima dei link e app sul telefono
 
-- Logo e immagine di anteprima si cambiano da **Impostazioni → Logo e anteprima**: il backend genera
+- Logo e immagine di anteprima si cambiano da **Media & Galleria → Logo e anteprima**: il backend genera
   favicon, icone dell'app, logo per sito ed email (`/api/brand/...`).
 - `public/manifest.webmanifest` (app "Light Blue", solo pannello `/admin`) è generato da
   `scripts/gen-manifest.js` prima di `npm start` / `npm run build`, usando `REACT_APP_BACKEND_URL`.

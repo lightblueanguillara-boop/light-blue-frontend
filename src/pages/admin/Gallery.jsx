@@ -2,12 +2,14 @@ import { useState, useEffect } from "react";
 import { Plus, Image as ImageIcon, Trash2, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import UploadModal from "../../components/admin/UploadModal";
+import BrandUploader from "../../components/admin/BrandUploader";
 import api from "../../lib/api"; 
 
 export default function AdminGallery() {
     const [isUploadOpen, setIsUploadOpen] = useState(false);
     const [loading, setLoading] = useState(true);
     const [images, setImages] = useState([]);
+    const [brand, setBrand] = useState(null);   // versioni di logo e anteprima
 
     // Funzione per caricare le immagini dal server con protezione anti-crash
     const fetchImages = async () => {
@@ -37,6 +39,9 @@ export default function AdminGallery() {
 
     useEffect(() => {
         fetchImages();
+        api.get("/admin/settings")
+            .then((r) => setBrand({ logo: r.data.logo_version, share: r.data.share_version }))
+            .catch(() => setBrand({ logo: "default", share: "default" }));
     }, []);
 
     const handleDelete = async (id) => {
@@ -68,6 +73,19 @@ export default function AdminGallery() {
                     <Plus size={16} /> Carica nuova immagine
                 </button>
             </div>
+
+            {brand && (
+                <div className="bg-white border border-lake-border rounded-sm p-5 sm:p-8 space-y-6" data-testid="s-brand">
+                    <div>
+                        <p className="font-display text-xl text-lake-ink">Logo e anteprima</p>
+                        <p className="text-sm text-lake-ink/60 mt-1">Le modifiche sono immediate. WhatsApp può impiegare qualche giorno ad aggiornare l'anteprima di un link già condiviso in passato. Massimo 8 MB per immagine.</p>
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-8">
+                        <BrandUploader kind="logo" version={brand.logo} onChanged={(v) => setBrand((b) => ({ ...b, logo: v }))} />
+                        <BrandUploader kind="share" version={brand.share} onChanged={(v) => setBrand((b) => ({ ...b, share: v }))} />
+                    </div>
+                </div>
+            )}
 
             {loading ? (
                 <div className="flex items-center justify-center py-20">
