@@ -8,6 +8,7 @@ import { Badge } from "../../components/ui/badge";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "../../components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import { Input } from "../../components/ui/input";
+import { Textarea } from "../../components/ui/textarea";
 import { Label } from "../../components/ui/label";
 import { Button } from "../../components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
@@ -371,7 +372,8 @@ export default function AdminBookings() {
             load();
             goToWhatsapp(created?.data?.whatsapp_id);
         } catch (err) { 
-            const msg = err?.response?.data?.detail || "Errore nel salvataggio";
+            const d = err?.response?.data?.detail;
+            const msg = typeof d === "string" ? d : d ? "Controlla i dati: c'è un valore non valido." : "Errore nel salvataggio";
             setErrorMessage(msg);
             toast.error(msg);
         } finally { setProcessing(false); }
@@ -381,6 +383,9 @@ export default function AdminBookings() {
         setErrorMessage("");
         setManualForm({ 
             id: b.id, 
+            price_locked: b.status === "external" ? "Per Airbnb e Booking scrivi la cifra in «Quanto hai ricevuto», nella scheda della prenotazione."
+                : b.payment_intent_id ? "Non si può cambiare: l'ospite ha già pagato online."
+                : b.status !== "confirmed" ? "Si può cambiare solo quando la prenotazione è confermata." : "",
             guest_name: b.guest_name || "", 
             guest_email: b.guest_email || "", 
             guest_phone: b.guest_phone || "", 
@@ -1059,8 +1064,8 @@ export default function AdminBookings() {
                             <div className="grid gap-2"><Label>Check-out</Label><Input type="date" required value={manualForm.check_out} onChange={e => setManualForm({ ...manualForm, check_out: e.target.value })} /></div>
                         </div>
                         <div className="grid grid-cols-2 gap-4">
-                            <div className="grid gap-2"><Label>Adulti</Label><Input type="number" min="1" required value={manualForm.adults} onChange={e => setManualForm({ ...manualForm, adults: e.target.value })} /></div>
-                            <div className="grid gap-2"><Label>Bambini</Label><Input type="number" min="0" required value={manualForm.children} onChange={e => setManualForm({ ...manualForm, children: e.target.value })} /></div>
+                            <div className="grid gap-2"><Label>Adulti</Label><Input type="number" min="1" max="10" required value={manualForm.adults} onChange={e => setManualForm({ ...manualForm, adults: e.target.value })} /></div>
+                            <div className="grid gap-2"><Label>Bambini</Label><Input type="number" min="0" max="10" required value={manualForm.children} onChange={e => setManualForm({ ...manualForm, children: e.target.value })} /></div>
                         </div>
                         
                         <div className="grid gap-2">
@@ -1075,7 +1080,10 @@ export default function AdminBookings() {
                             </select>
                         </div>
 
-                        <div className="grid gap-2"><Label>Prezzo Totale (€)</Label><Input required type="number" step="0.01" value={manualForm.total_price} onChange={e => setManualForm({ ...manualForm, total_price: e.target.value })} /></div>
+                        <div className="grid gap-2"><Label>Prezzo Totale (€)</Label><Input required type="number" min="0" step="0.01" disabled={!!manualForm.price_locked} value={manualForm.total_price} onChange={e => setManualForm({ ...manualForm, total_price: e.target.value })} data-testid="edit-price" />
+                            {manualForm.price_locked && <p className="text-xs text-lake-ink/60" data-testid="edit-price-locked">{manualForm.price_locked}</p>}</div>
+                        <div className="grid gap-2"><Label>Note</Label><Textarea rows={2} maxLength={2000} value={manualForm.notes} onChange={e => setManualForm({ ...manualForm, notes: e.target.value })} data-testid="edit-notes" /></div>
+                        {manualForm.id && !manualForm.price_locked?.startsWith("Per Airbnb") && <p className="text-xs text-lake-ink/60">Se la prenotazione è confermata e cambi nome, email, date, ospiti, tariffa o prezzo, l'ospite riceve il messaggio «Prenotazione modificata». Telefono e note non avvisano nessuno.</p>}
                         <DialogFooter><Button type="submit" disabled={processing} className="w-full bg-emerald-600 hover:bg-emerald-700">{processing ? "Salvataggio..." : "Salva e Aggiorna"}</Button></DialogFooter>
                     </form>
                 </DialogContent>
