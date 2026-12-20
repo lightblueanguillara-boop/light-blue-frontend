@@ -228,7 +228,25 @@ export default function AdminBookings() {
 
     // Saldo: «Segna come pagata» (contanti, bonifico, in struttura) e «Manda link del saldo»
     const [markPaidAsk, setMarkPaidAsk] = useState(false);
+    const [confirmPaidAsk, setConfirmPaidAsk] = useState(false);
+    const [confirmingPaid, setConfirmingPaid] = useState(false);
+    useEffect(() => { setConfirmPaidAsk(false); }, [selectedBooking?.id, detailOpen]);
     const [sendingLink, setSendingLink] = useState(false);
+    // Pagamento arrivato su date che risultavano occupate: il proprietario ha controllato e conferma
+    const confirmPaid = async (b) => {
+        setConfirmingPaid(true);
+        try {
+            const r = await api.post(`/admin/bookings/${b.id}/confirm-paid`);
+            setSelectedBooking(r.data.booking);
+            load();
+            toast.success("Prenotazione confermata: la conferma è in partenza all'ospite.");
+        } catch (e) {
+            toast.error(e?.response?.data?.detail || "Conferma non riuscita");
+        } finally {
+            setConfirmingPaid(false);
+            setConfirmPaidAsk(false);
+        }
+    };
     const markPaid = async (b) => {
         const updated = await update(b.id, { payment_status: "fully_paid" });
         if (updated) setSelectedBooking(updated);
@@ -884,6 +902,30 @@ export default function AdminBookings() {
                                     )}
                                 </div>
                             )}
+                            {selectedBooking.paid_conflict && ["pending", "awaiting_payment"].includes(selectedBooking.status) && (
+                                <div className="bg-rose-50 p-3 rounded-sm border border-rose-200 flex gap-2" data-testid="paid-conflict">
+                                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                                    <div className="text-sm text-rose-900 leading-relaxed space-y-2">
+                                        <p>
+                                            <strong>L'ospite ha pagato, ma le date risultano già occupate</strong> da un'altra prenotazione.
+                                            Non è ancora confermata e l'ospite non ha ricevuto la conferma.
+                                        </p>
+                                        <p>
+                                            Controlla Airbnb e Booking. Se le date le avevi chiuse tu, conferma qui sotto.
+                                            Se invece c'è un altro ospite, contatta chi ha pagato e usa <strong>Cancella e rimborsa</strong>.
+                                        </p>
+                                        {!confirmPaidAsk ? (
+                                            <Button size="sm" variant="outline" onClick={() => setConfirmPaidAsk(true)} data-testid="confirm-paid"><Check className="w-3.5 h-3.5 mr-1.5" /> Conferma la prenotazione</Button>
+                                        ) : (
+                                            <span className="flex flex-wrap items-center gap-2 text-xs">
+                                                <span>Hai controllato che non ci sia un altro ospite? Partirà la conferma.</span>
+                                                <Button size="sm" onClick={() => confirmPaid(selectedBooking)} disabled={confirmingPaid} className="bg-emerald-600 hover:bg-emerald-700 text-white" data-testid="confirm-paid-yes">{confirmingPaid ? "Confermo..." : "Sì, conferma"}</Button>
+                                                <Button size="sm" variant="ghost" onClick={() => setConfirmPaidAsk(false)}>No</Button>
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
                             {selectedBooking.paid_while_closed && !selectedBooking.refund_at && (
                                 <div className="bg-rose-50 p-3 rounded-sm border border-rose-200 flex gap-2" data-testid="paid-while-closed">
                                     <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -959,7 +1001,7 @@ export default function AdminBookings() {
                         {["awaiting_payment", "expired"].includes(selectedBooking?.status) && selectedBooking?.payment_url && selectedBooking?.payment_status === "unpaid" && (
                             <Button onClick={() => { setDetailOpen(false); requestActions.askNewLink(selectedBooking); }} className="bg-emerald-600 hover:bg-emerald-700" data-testid="detail-new-link"><RotateCcw className="w-4 h-4 mr-1.5" /> Nuovo link di pagamento</Button>
                         )}
-                        {selectedBooking?.status === "awaiting_payment" && (
+                        {selectedBooking?.status === "awaiting_payment" && !selectedBooking?.paid_conflict && (
                             <Button variant="outline" onClick={() => { setDetailOpen(false); requestActions.askReject(selectedBooking); }} className="text-rose-600 border-rose-200"><XCircle className="w-4 h-4 mr-1.5" /> Annulla richiesta</Button>
                         )}
                         {canRefund(selectedBooking) && (
