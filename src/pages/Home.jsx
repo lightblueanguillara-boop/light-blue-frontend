@@ -90,6 +90,10 @@ export default function Home() {
             <section>
                 <div className="relative w-full overflow-hidden h-[88vh] min-h-[540px]">
                     <picture>
+                        {/* AVIF: un terzo più leggero, stessa resa. Chi non lo legge usa WebP. Misure uguali al preload in server.js */}
+                        <source type="image/avif" media="(max-width: 480px) and (orientation: portrait)" srcSet={`${HERO}-tel.avif`} />
+                        <source type="image/avif" media="(max-width: 1024px)" srcSet={`${HERO}-1280.avif`} />
+                        <source type="image/avif" srcSet={`${HERO}-1920.avif`} />
                         <source type="image/webp" media="(max-width: 480px) and (orientation: portrait)" srcSet={`${HERO}-tel.webp`} />
                         <source type="image/webp" media="(max-width: 1024px)" srcSet={`${HERO}-1280.webp`} />
                         <source type="image/webp" srcSet={`${HERO}-1920.webp`} />
@@ -163,6 +167,7 @@ export default function Home() {
                                     sizes="(min-width: 1280px) 400px, (min-width: 640px) 45vw, 90vw"
                                     alt={photoAlt(img)}
                                     loading="lazy"
+                                    fetchPriority="low"
                                     style={{ aspectRatio: "auto 3 / 2" }}   // spazio riservato finché la foto non arriva: così si scaricano solo quelle vicine
                                     className="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                                 />

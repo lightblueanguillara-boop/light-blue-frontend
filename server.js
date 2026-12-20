@@ -44,6 +44,17 @@ const json = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
 const setMeta = (html, attr, name, value) =>
     html.replace(new RegExp(`(<meta ${attr}="${name}" content=")[^"]*(")`), (_, a, b) => a + esc(value) + b);
 
+// La foto grande della home va chiesta per prima: è quello che si aspetta chi apre il sito. Il codice arriva subito dopo
+// (la pagina è già scritta, si legge anche senza). Stesse condizioni di <picture> in Home.jsx: se non coincidono
+// il telefono scarica due foto. Chi non legge AVIF ignora queste righe.
+const HERO = "/img/hero-anguillara";
+const TEL = "(max-width: 480px) and (orientation: portrait)";
+const heroPreload = [
+    ["tel", TEL],
+    ["1280", `(max-width: 1024px) and (min-width: 480.02px), (max-width: 480px) and (orientation: landscape)`],
+    ["1920", "(min-width: 1024.02px)"],
+].map(([size, media]) => `<link rel="preload" as="image" type="image/avif" href="${HERO}-${size}.avif" media="${media}" fetchpriority="high" />`).join("\n");
+
 function page(route) {
     const cached = pages.get(route);
     if (cached) return cached;
@@ -60,6 +71,9 @@ function page(route) {
         seo.jsonLd && `<script type="application/ld+json" id="seo-jsonld" data-path="${esc(route)}">${json(seo.jsonLd)}</script>`,
     ].filter(Boolean).join("\n");
     html = html.replace("</head>", () => `${head}\n</head>`);
+    if (route === "/") {
+        html = html.replace('<script defer="defer" src="/static/js/main', () => `${heroPreload}\n<script defer="defer" fetchpriority="low" src="/static/js/main`);
+    }
     if (!app.isPrivatePath(route)) {
         try {
             const body = app.render(route, data);
@@ -111,6 +125,8 @@ async function answer(req, res) {
     if (route !== "/serve.json" && isFile(route)) {
         if (/\.html?$/.test(route) && !HIDDEN) res.setHeader("X-Robots-Tag", "noindex, nofollow");
         const cache = route.startsWith("/static/") ? "public, max-age=31536000, immutable" : route.startsWith("/img/") ? "public, max-age=604800" : "no-cache";
+        // serve-handler non conosce il tipo delle foto AVIF: senza, con «nosniff», un browser può rifiutarle
+        if (route.endsWith(".avif")) res.setHeader("Content-Type", "image/avif");
         return handler(req, res, { public: BUILD, cleanUrls: false, directoryListing: false, etag: true,
             headers: [{ source: "**", headers: [{ key: "Cache-Control", value: cache }] }] });
     }
