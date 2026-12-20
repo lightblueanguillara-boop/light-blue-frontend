@@ -15,6 +15,7 @@ import { fmtItDate, fmtItDateTime, fmtItLong } from "../../lib/date";
 import { useRequestActions } from "../../components/admin/RequestActions";
 import BookingEmails from "../../components/admin/BookingEmails";
 import AskReview, { canAskReview } from "../../components/admin/AskReview";
+import PlatformPayout from "../../components/admin/PlatformPayout";
 import EmailComposer from "../../components/admin/EmailComposer";
 import { balanceDue, balanceOverdue, paidSoFar, planText } from "../../lib/payPlan";
 
@@ -433,7 +434,7 @@ export default function AdminBookings() {
             </SelectContent>
         </Select>
     );
-    const Amount = ({ b }) => (b.total_price > 0 ? <>€{b.total_price}</> : <span className="text-lake-ink/30">—</span>);
+    const Amount = ({ b }) => (b.status === "external" && b.platform_payout != null ? <>{euro(b.platform_payout)}</> : b.total_price > 0 ? <>€{b.total_price}</> : <span className="text-lake-ink/30">—</span>);
     const nights = (b) => Math.max(0, Math.round((new Date(b.check_out) - new Date(b.check_in)) / 86400000));
     const isExternal = (b) => b.source === "airbnb" || b.source === "booking";
     const sourceLabel = { website: "Sito", manual: "Manuale", airbnb: "Airbnb", booking: "Booking.com" };
@@ -857,11 +858,23 @@ export default function AdminBookings() {
                                     <p className="font-bold text-lake-ink">{fmtItDate(selectedBooking.check_out)}</p>
                                 </div>
                                 <div className="text-right">
-                                    <Label className="text-[10px] uppercase text-slate-400 font-bold">Totale</Label>
-                                    <p className="font-bold text-2xl text-lake-blue">€{selectedBooking.total_price}</p>
-                                    <p className="text-[11px] text-slate-500 font-semibold">{paymentLabel(selectedBooking)}</p>
+                                    {selectedBooking.status === "external" ? (
+                                        <>
+                                            <Label className="text-[10px] uppercase text-slate-400 font-bold">Ricevuto</Label>
+                                            <p className="font-bold text-2xl text-lake-blue">{selectedBooking.platform_payout != null ? euro(selectedBooking.platform_payout) : "—"}</p>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Label className="text-[10px] uppercase text-slate-400 font-bold">Totale</Label>
+                                            <p className="font-bold text-2xl text-lake-blue">€{selectedBooking.total_price}</p>
+                                            <p className="text-[11px] text-slate-500 font-semibold">{paymentLabel(selectedBooking)}</p>
+                                        </>
+                                    )}
                                 </div>
                             </div>
+                            {selectedBooking.status === "external" && (
+                                <PlatformPayout key={`payout-${selectedBooking.id}`} booking={selectedBooking} onSaved={(b) => { setSelectedBooking(b); load(); }} />
+                            )}
                             {(selectedBooking.source === "website" || selectedBooking.source === "manual") && selectedBooking.total_price > 0 && (
                                 <div className={`p-3 rounded-sm border text-sm space-y-1 ${balanceOverdue(selectedBooking) ? "bg-rose-50 border-rose-200 text-rose-900" : "bg-slate-50 border-slate-200 text-lake-ink"}`} data-testid="booking-payment-plan">
                                     <p className="flex items-center gap-1.5 font-semibold"><Wallet className="w-4 h-4 text-lake-blue" /> {planText(selectedBooking)}</p>

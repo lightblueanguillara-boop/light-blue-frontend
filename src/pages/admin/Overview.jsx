@@ -75,6 +75,55 @@ function Kpi({ icon: Icon, tone, label, value, trend, hint, testid }) {
     );
 }
 
+const SOURCES = [
+    { key: "site", label: "Sito e prenotazioni manuali", color: "#2FA4C7" },
+    { key: "airbnb", label: "Airbnb", color: "#E0565B" },
+    { key: "booking", label: "Booking", color: "#2B4C8C" },
+];
+const shortDate = (iso) => { const d = new Date(`${iso}T12:00:00`); return `${d.getDate()} ${MESI[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`; };
+
+/** Da dove arrivano i soldi e soggiorni Airbnb/Booking finiti a cui manca l'importo. */
+function IncomeSources({ totals, missing }) {
+    const by = totals.revenue_by_source || {};
+    return (
+        <section className="admin-card bg-white border border-lake-border p-5 sm:p-6" data-testid="income-sources">
+            <h2 className="font-display text-lg text-lake-ink font-normal">Da dove arrivano gli incassi</h2>
+            <p className="text-xs text-lake-ink/50">Ultimi 12 mesi, per mese di arrivo. Airbnb e Booking passano solo le date: gli importi li scrivi tu.</p>
+            <ul className="mt-4 space-y-3">
+                {SOURCES.map((x) => {
+                    const v = by[x.key] || 0;
+                    const pct = totals.revenue > 0 ? Math.round((v / totals.revenue) * 100) : 0;
+                    return (
+                        <li key={x.key} data-testid={`income-${x.key}`}>
+                            <div className="flex items-baseline justify-between gap-3 text-sm">
+                                <span className="text-lake-ink/75">{x.label}</span>
+                                <span className="font-semibold text-lake-ink tabular-nums whitespace-nowrap">{euro0(v)} <span className="font-normal text-xs text-lake-ink/50">{pct}%</span></span>
+                            </div>
+                            <div className="h-2 mt-1 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true"><div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: x.color }} /></div>
+                        </li>
+                    );
+                })}
+            </ul>
+            {missing.length > 0 && (
+                <div className="mt-5 rounded-xl bg-amber-50 border border-amber-200 p-4" data-testid="missing-payouts">
+                    <p className="text-sm text-amber-900"><strong>{missing.length === 1 ? "Manca l'importo di 1 soggiorno finito" : `Mancano gli importi di ${missing.length} soggiorni finiti`}</strong>: il totale vero può essere più alto.</p>
+                    <ul className="mt-2 divide-y divide-amber-200/70">
+                        {missing.slice(0, 5).map((m) => (
+                            <li key={m.id}>
+                                <Link to={`/admin/bookings?open=${encodeURIComponent(m.id)}`} className="flex items-center justify-between gap-3 py-2.5 text-sm text-amber-900 hover:underline">
+                                    <span>{m.source === "booking" ? "Booking" : "Airbnb"} · {shortDate(m.check_in)} → {shortDate(m.check_out)}</span>
+                                    <span className="font-semibold whitespace-nowrap">Scrivi</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                    {missing.length > 5 && <p className="text-xs text-amber-900/80 mt-1">Compilati questi, compariranno gli altri.</p>}
+                </div>
+            )}
+        </section>
+    );
+}
+
 function ChartTip({ active, payload, kind }) {
     if (!active || !payload?.length) return null;
     const p = payload[0].payload;
@@ -82,6 +131,9 @@ function ChartTip({ active, payload, kind }) {
         <div className="rounded-xl bg-lake-ink text-white text-xs px-3 py-2 shadow-lg">
             <p className="opacity-70 capitalize">{p.long}</p>
             <p className="font-semibold text-sm mt-0.5">{kind === "revenue" ? euro0(p.revenue) : `${p.nights} ${p.nights === 1 ? "notte" : "notti"}`}</p>
+            {kind === "revenue" && (p.airbnb > 0 || p.booking > 0) && SOURCES.filter((x) => p[x.key] > 0).map((x) => (
+                <p key={x.key} className="opacity-80">{x.key === "site" ? "Sito" : x.label}: {euro0(p[x.key])}</p>
+            ))}
         </div>
     );
 }
@@ -200,8 +252,8 @@ export default function AdminOverview() {
 
             {/* numeri */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <Kpi testid="stat-revenue" icon={Euro} tone="bg-sky-50 text-[#2490B0]" label="Incassato ultimi 12 mesi" value={euro0(t.revenue)} hint="tolti i rimborsi"
-                     trend={<Trend now={t.revenue} prev={t.revenue_prev} />} />
+                <Kpi testid="stat-revenue" icon={Euro} tone="bg-sky-50 text-[#2490B0]" label="Incassato ultimi 12 mesi" value={euro0(t.revenue)} hint={data.missing_payouts?.length ? "mancano importi Airbnb/Booking" : "sito, Airbnb e Booking, tolti i rimborsi"}
+                     trend={t.revenue_comparable && <Trend now={t.revenue} prev={t.revenue_prev} />} />
                 <Kpi testid="stat-nights" icon={MoonStar} tone="bg-violet-50 text-violet-600" label="Notti prenotate (12 mesi)" value={t.nights}
                      trend={<Trend now={t.nights} prev={t.nights_prev} />} />
                 <Kpi testid="stat-occupancy" icon={Percent} tone="bg-emerald-50 text-emerald-600" label="Occupazione (12 mesi)" value={`${occupancy}%`}
@@ -209,11 +261,13 @@ export default function AdminOverview() {
                 <Kpi testid="stat-confirmed" icon={CalendarCheck} tone="bg-amber-50 text-amber-600" label="Prenotazioni confermate" value={t.confirmed_bookings} />
             </div>
 
+            <IncomeSources totals={t} missing={data.missing_payouts || []} />
+
             {/* grafici */}
             <div className="grid lg:grid-cols-2 gap-4 sm:gap-6">
                 <section className="admin-card bg-white border border-lake-border p-5 sm:p-6" data-testid="chart-revenue">
                     <h2 className="font-display text-lg text-lake-ink font-normal">Incassato per mese</h2>
-                    <p className="text-xs text-lake-ink/50">Prenotazioni saldate, per mese di arrivo</p>
+                    <p className="text-xs text-lake-ink/50">Sito, Airbnb e Booking, per mese di arrivo</p>
                     <div className="h-56 sm:h-64 mt-4 -ml-2">
                         <ResponsiveContainer>
                             <AreaChart data={data.monthly} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
