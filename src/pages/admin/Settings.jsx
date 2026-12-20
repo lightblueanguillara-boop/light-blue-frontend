@@ -13,6 +13,9 @@ import { PRICE_FIELDS, SEO_FIELDS } from "../../lib/priceFields";
 import { currentSubscription, disablePush, enablePush, isIOS, isStandalone, pushSupported } from "../../lib/push";
 import { Button } from "../../components/ui/button";
 
+/** Da «airbnb: HTTP 503» al solo nome della piattaforma. */
+const icalProblems = (errors) => [...new Set(errors.map((e) => (e.startsWith("airbnb") ? "Airbnb" : "Booking")))].join(" e ");
+
 const GROUPS = [
     { k: "A", t: "Prenotazioni", d: "Nuove richieste, richieste in scadenza o scadute, pagamenti ricevuti o non completati." },
     { k: "B", t: "Airbnb e Booking.com", d: "Prenotazioni nuove o rimosse, calendario non aggiornato." },
@@ -221,7 +224,7 @@ function NotificationSettings({ s, update }) {
                 </div>
                 <div className="space-y-2">
                     <label className="flex items-center justify-between gap-4 cursor-pointer">
-                        <span className="text-xs uppercase font-bold tracking-wider text-lake-ink/60 inline-flex items-center">Silenzio notturno<InfoTip label="Cos'è il silenzio notturno">In queste ore gli avvisi non suonano: li ricevi tutti insieme alla fine del silenzio. Arrivano subito, anche di notte, solo quelli urgenti: pagamento da verificare e nuovo accesso al pannello da un dispositivo sconosciuto.</InfoTip></span>
+                        <span className="text-xs uppercase font-bold tracking-wider text-lake-ink/60 inline-flex items-center">Silenzio notturno<InfoTip label="Cos'è il silenzio notturno">In queste ore gli avvisi non suonano: li ricevi tutti insieme alla fine del silenzio. Arrivano subito, anche di notte, solo quelli urgenti: possibile doppia prenotazione, problemi con un pagamento e nuovo accesso al pannello da un dispositivo sconosciuto.</InfoTip></span>
                         <Switch checked={s.notify_quiet_enabled !== false} onCheckedChange={(v) => update({ notify_quiet_enabled: v })} />
                     </label>
                     {s.notify_quiet_enabled !== false && (
@@ -281,8 +284,12 @@ export default function AdminSettings() {
 
     const syncIcal = async () => {
         setSyncing(true);
-        try { const r = await api.post("/admin/ical/sync"); toast.success(`${r.data.imported} eventi importati`); }
-        catch (e) { toast.error(e?.response?.data?.detail || "Errore sincronizzazione"); }
+        try { const r = await api.post("/admin/ical/sync"); 
+            setS((cur) => ({ ...cur, last_ical_sync_at: r.data.at, last_ical_sync_errors: r.data.errors }));
+            if (r.data.errors.length) toast.warning(`Controllo non riuscito per ${icalProblems(r.data.errors)}`);
+            else toast.success("Calendari controllati: tutto aggiornato");
+        }
+        catch (e) { toast.error(e?.response?.data?.detail || "Controllo non riuscito: riprova tra poco"); }
         finally { setSyncing(false); }
     };
 
@@ -349,33 +356,58 @@ export default function AdminSettings() {
                 <span className="text-sm font-semibold text-lake-blue shrink-0">Apri →</span>
             </a>
 
-            <div id="ical" className="scroll-mt-20 bg-white border border-lake-border rounded-sm p-5 sm:p-8 space-y-5">
-                <p className="font-display text-xl text-lake-ink">Calendari Airbnb e Booking.com (iCal)</p>
-                {(s.last_ical_sync_errors || []).length > 0 && (
-                    <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-sm p-3" data-testid="ical-errors">
-                        Ultima sincronizzazione con problemi: {s.last_ical_sync_errors.join(", ")}. Controlla che i link siano corretti.
-                    </p>
-                )}
-                <div><Label className="inline-flex items-center">Link iCal di Airbnb<InfoTip label="A cosa servono i link iCal">Sono i «calendari condivisi»: il sito legge le date prenotate su Airbnb e Booking e le blocca, così nessuno prenota due volte gli stessi giorni. Il link lo trovi nelle impostazioni del calendario di Airbnb e di Booking, alla voce per sincronizzare o esportare il calendario. Poi copia il «link iCal del sito» (qui sotto) nelle due piattaforme, così anche loro vedono le prenotazioni fatte sul sito.</InfoTip></Label><Input data-testid="s-ical-airbnb" placeholder="https://www.airbnb.com/calendar/ical/..." value={s.ical_airbnb_url || ""} onChange={(e) => update({ ical_airbnb_url: e.target.value })} /></div>
-                <div><Label>Link iCal di Booking.com</Label><Input data-testid="s-ical-booking" placeholder="https://ical.booking.com/v1/export?t=..." value={s.ical_booking_url || ""} onChange={(e) => update({ ical_booking_url: e.target.value })} /></div>
+            <div id="ical" className="scroll-mt-20 bg-white border border-lake-border rounded-sm p-5 sm:p-8 space-y-6" data-testid="settings-ical">
                 <div>
-                    <Label>URL iCal del sito (da condividere con Airbnb/Booking)</Label>
-                    <div className="flex gap-2 mt-1">
-                        <Input readOnly value={exportUrl} data-testid="s-ical-export" />
-                        <button onClick={() => { navigator.clipboard.writeText(exportUrl); toast.success("Copiato"); }} className="px-4 py-2 rounded-sm border border-lake-border text-sm">Copia</button>
-                    </div>
-                </div>
-                <button onClick={syncIcal} disabled={syncing} data-testid="sync-ical-btn" className="px-5 py-2.5 rounded-sm bg-lake-sand text-lake-ink text-sm disabled:opacity-50">
-                    {syncing ? "Sincronizzazione..." : "Sincronizza ora (importa blocchi)"}
-                </button>
-                {s.last_ical_sync_at && (
-                    <p className="text-xs text-lake-ink/60" data-testid="last-sync-info">
-                        Ultima sincronizzazione automatica: {fmtItDateTime(s.last_ical_sync_at)} · {s.last_ical_sync_count || 0} eventi importati
+                    <p className="font-display text-xl text-lake-ink">Calendari di Airbnb e Booking</p>
+                    <p className="text-sm text-lake-ink/65 leading-relaxed mt-1">
+                        Servono a non vendere due volte le stesse notti. I collegamenti sono due: uno per ogni direzione.
                     </p>
-                )}
-                <p className="text-xs text-lake-ink/60">Sincronizzazione automatica ogni 6 ore quando almeno un URL è configurato.</p>
-            </div>
+                </div>
 
+                <div className="border border-lake-border rounded-sm p-4 sm:p-5 space-y-4" data-testid="ical-in">
+                    <div>
+                        <p className="font-semibold text-lake-ink">1. Da Airbnb e Booking al sito</p>
+                        <p className="text-sm text-lake-ink/65 leading-relaxed mt-1">
+                            Quando qualcuno prenota lì, le date si chiudono sul sito. Il controllo è automatico, ogni 30 minuti.
+                        </p>
+                    </div>
+                    <div><Label className="inline-flex items-center">Link del calendario Airbnb<InfoTip label="Dove trovo questi link">Nelle impostazioni del calendario di Airbnb, e in quelle di Booking, c'è una voce per esportare il calendario: copia il link che ti danno e incollalo qui. Poi premi «Salva impostazioni» in fondo alla pagina.</InfoTip></Label><Input data-testid="s-ical-airbnb" placeholder="https://www.airbnb.com/calendar/ical/..." value={s.ical_airbnb_url || ""} onChange={(e) => update({ ical_airbnb_url: e.target.value })} /></div>
+                    <div><Label>Link del calendario Booking</Label><Input data-testid="s-ical-booking" placeholder="https://ical.booking.com/v1/export?t=..." value={s.ical_booking_url || ""} onChange={(e) => update({ ical_booking_url: e.target.value })} /></div>
+                    {(s.last_ical_sync_errors || []).length > 0 ? (
+                        <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-sm p-3" data-testid="ical-errors">
+                            L'ultimo controllo non è riuscito per {icalProblems(s.last_ical_sync_errors)}. Le date già note restano chiuse. Se succede ancora, controlla che il link sia giusto.
+                        </p>
+                    ) : s.last_ical_sync_at && (
+                        <p className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-sm p-3" data-testid="last-sync-info">
+                            Funziona. Ultimo controllo: {fmtItDateTime(s.last_ical_sync_at)}.
+                        </p>
+                    )}
+                    <button onClick={syncIcal} disabled={syncing} data-testid="sync-ical-btn" className="px-5 py-2.5 rounded-sm bg-lake-sand text-lake-ink text-sm disabled:opacity-50">
+                        {syncing ? "Controllo in corso..." : "Controlla adesso"}
+                    </button>
+                </div>
+
+                <div className="border border-lake-border rounded-sm p-4 sm:p-5 space-y-4" data-testid="ical-out">
+                    <div>
+                        <p className="font-semibold text-lake-ink">2. Dal sito ad Airbnb e Booking</p>
+                        <p className="text-sm text-lake-ink/65 leading-relaxed mt-1">
+                            Quando accetti una richiesta o chiudi delle date dal pannello, si chiudono anche lì. Copia questo link e incollalo
+                            su Airbnb e su Booking, dove si importa un calendario. Si fa una volta sola.
+                        </p>
+                    </div>
+                    <div>
+                        <Label>Link del calendario del sito</Label>
+                        <div className="flex gap-2 mt-1">
+                            <Input readOnly value={exportUrl} data-testid="s-ical-export" onFocus={(e) => e.target.select()} />
+                            <button onClick={() => navigator.clipboard.writeText(exportUrl).then(() => toast.success("Link copiato"), () => toast.error("Copia non riuscita: seleziona il link e copialo a mano"))} data-testid="copy-ical-export" className="px-4 py-2 rounded-sm bg-lake-blue text-white text-sm shrink-0">Copia link</button>
+                        </div>
+                    </div>
+                    <p className="text-sm text-lake-ink/65 leading-relaxed">
+                        Airbnb e Booking lo leggono quando vogliono loro, anche dopo alcune ore: per date molto vicine controlla a mano.
+                        Il link contiene solo le date, nessun dato degli ospiti.
+                    </p>
+                </div>
+            </div>
 
             <BackupSettings s={s} update={update} onSent={() => api.get("/admin/settings").then((r) => setS((cur) => ({
                 ...cur, last_backup_email_at: r.data.last_backup_email_at, last_backup_error: r.data.last_backup_error, last_backup_size: r.data.last_backup_size,
